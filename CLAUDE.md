@@ -124,7 +124,30 @@ into build work.
 | `gallery.html` | Every component rendered, with markup |
 | `new-chat-prompt.md` | How to kick off a new Claude Code session |
 | `legacy/` | The old navy design system, kept for reference |
+| `retired/` | Prototypes that served their purpose and were absorbed into live pages. Reference only - see its README. |
 | `admin.html` `registration.html` `teams.html` `season-registration.html` | Existing demos, still on the old navy system. Leave them alone. |
+
+## Light/dark mode trial (TEMPORARY - for Ben)
+
+`theme-toggle.css` + `theme-toggle.js` add a Light/Dark toggle button to the
+bottom right of every navy page (two `<head>` lines per page, each marked
+TEMPORARY). Light is the default; the choice is saved in localStorage so it
+follows the user across pages and the app shell.
+
+**This is a test, not a committed feature.** Addison wants to show both looks
+to some test people and see what they prefer before deciding anything. Do not
+wire this into the real app yet. If it graduates, it becomes a user setting in
+Settings and the button goes away. To remove the trial entirely: delete the
+two files and the two `<head>` lines in each page.
+
+**Standing rule while the trial runs (Addison, July 2026): every NEW navy page
+gets the same two `<head>` lines**, and both modes must be checked - any new
+component that puts text or chips directly on the page canvas needs a
+`html.theme-light` override added to `theme-toggle.css`. Addison likes the
+light look; light stays the default.
+
+This trial is the one sanctioned exception to "do not restyle the navy
+demos" - it layers over them without touching their own styles.
 
 ## Do not
 

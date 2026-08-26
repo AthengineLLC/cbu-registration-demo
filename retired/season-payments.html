@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBU App — Season Payments</title>
+<!--
+  ============================================================
+  CBU APP — SEASON PAYMENTS (RETIRED PROTOTYPE, July 2026)
+  ============================================================
+  This standalone prototype's format was approved and then built
+  into the real Season Payments flow inside teams.html - that
+  page is the live one. Kept for reference, opens standalone.
+  ============================================================
+  The payments screen inside Team Management, reworked to the
+  layout Addison liked from the Tampa Fall 2026 revenue report:
+  - Four tiles up top: Players and Gross in ink, Collected in
+    blue, Outstanding in red (red is always what is owed).
+  - Revenue by Team rollup with an Offline count and a slim
+    collected-percent line per team; the line is blue while
+    collecting and turns green at 100%.
+  - A block per team listing every player. Offline payers carry
+    a red OFFLINE pill. Clicking any player row drops open the
+    full transaction log (installments, retries, refunds,
+    manual payments) - same drop down as teams.html.
+  No adjusted-revenue column anywhere; that concept is out.
+  Navy design system, same conventions as teams.html. This page
+  will ultimately live inside teams.html's Payments flow; it is
+  standalone here so the look can be reviewed on its own.
+  ============================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --navy-bg:#0c1327;
+  --navy-bg-2:#141d3a;
+  --navy-deep:#0e1730;
+  --card:#ffffff;
+  --row-alt:#f5f6fa;
+  --red:#b91e2d;
+  --red-dark:#8f1622;
+  --powder:#6daed4;
+  --powder-dark:#4d8fb6;
+  --ink:#16203c;
+  --muted:#6b7590;
+  --line:#e3e6ee;
+  --green:#1e7a44;
+  --green-bg:#e2f2e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{
+  font-family:'Inter',-apple-system,'Segoe UI',Arial,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(185,30,45,.12), transparent 60%),
+    linear-gradient(160deg,var(--navy-bg) 0%,var(--navy-bg-2) 100%);
+  background-attachment:fixed;
+  color:#eef1f8;min-height:100vh;overflow-x:hidden;max-width:100vw;
+}
+.display{font-family:'Oswald','Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.eyebrow{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.28em;font-size:.72rem;font-weight:600;color:var(--powder)}
+
+/* ============ TOP NAV ============ */
+.topnav{
+  position:sticky;top:0;z-index:50;background:var(--navy-deep);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;justify-content:space-between;padding:.85rem 2rem;
+}
+.brand{display:flex;align-items:center;gap:.9rem}
+.brand-logo{font-family:'Oswald',Arial,sans-serif;font-weight:700;font-size:1.55rem;color:#fff;line-height:1}
+.brand-logo b{color:var(--red)}
+.brand-divider{width:1px;height:26px;background:rgba(255,255,255,.18)}
+.brand-label{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.2em;font-size:.78rem;color:#c6cde0;font-weight:600}
+
+/* ============ LAYOUT ============ */
+.page{max-width:1120px;margin:0 auto;padding:2.4rem 2rem 5rem}
+.page-title{font-size:2.5rem;font-weight:700;color:#fff;line-height:1.05}
+.page-title-sub{color:#aab3cc;font-size:.92rem;margin-top:.5rem;max-width:560px}
+.title-rule{width:64px;height:4px;background:var(--red);margin-top:.85rem;border-radius:2px}
+.hint-dark{font-size:.82rem;color:#aab3cc;line-height:1.5}
+
+/* ============ BUTTONS / LINKS ============ */
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;justify-content:center;
+  font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.09em;
+  font-weight:600;font-size:.85rem;border-radius:8px;cursor:pointer;
+  padding:.72rem 1.35rem;border:2px solid transparent;transition:all .15s ease;
+  text-decoration:none;user-select:none;
+}
+.btn:focus-visible{outline:3px solid var(--powder);outline-offset:2px}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:var(--red-dark)}
+.btn-outline-dark{background:transparent;color:var(--ink);border-color:#c6ccdb}
+.btn-outline-dark:hover{border-color:var(--ink)}
+.btn-sm{padding:.45rem .9rem;font-size:.74rem}
+.link-red{color:var(--red);font-weight:600;font-size:.8rem;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit;padding:0}
+.link-red:hover{text-decoration:underline}
+.link-muted{color:var(--muted);font-weight:600;font-size:.8rem;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit;padding:0}
+.link-muted:hover{text-decoration:underline}
+.back-link{
+  display:inline-flex;align-items:center;gap:.45rem;background:none;border:none;cursor:pointer;
+  color:var(--powder);font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;
+  letter-spacing:.14em;font-size:.74rem;font-weight:600;margin-bottom:1.1rem;padding:0;text-decoration:none;
+}
+.back-link:hover{color:#fff}
+
+/* ============ CARDS & TABLES ============ */
+.card{background:var(--card);border-radius:12px;color:var(--ink);box-shadow:0 18px 40px rgba(3,7,20,.45);overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+thead th{
+  background:var(--navy-deep);color:#fff;text-align:left;
+  font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+  font-size:.7rem;font-weight:600;padding:.85rem 1.1rem;white-space:nowrap;
+}
+tbody td{padding:.9rem 1.1rem;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:nth-child(even){background:var(--row-alt)}
+tbody tr:last-child td{border-bottom:none}
+.cell-strong{font-weight:600;color:var(--ink)}
+.cell-sub{font-size:.76rem;color:var(--muted);margin-top:.15rem}
+th.num,td.num{text-align:right}
+th.ct,td.ct{text-align:center}
+.totals-row td{font-weight:700;background:#eef1f7!important;border-top:2px solid var(--navy-deep)}
+.amt-paid{color:var(--powder-dark);font-weight:600}
+.amt-due{color:var(--red);font-weight:600}
+.amt-clear{color:var(--green);font-weight:600}
+
+/* ============ PILLS ============ */
+.pill{
+  display:inline-block;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;
+  letter-spacing:.1em;font-size:.66rem;font-weight:600;
+  padding:.28rem .65rem;border-radius:999px;white-space:nowrap;
+}
+.pill-green{background:var(--green-bg);color:var(--green)}
+.pill-red{background:#f8e3e6;color:var(--red)}
+.pill-blue{background:#e2eef7;color:#2d6f96}
+.pill-navy{background:#e8ebf4;color:var(--navy-deep)}
+.pill-gold{background:#fdf3dc;color:#9a6b0f}
+
+/* ============ STAT TILES ============ */
+.stat-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin:1.6rem 0 1.8rem}
+.stat-tile{background:var(--card);border-radius:12px;padding:1.2rem 1.4rem;color:var(--ink);box-shadow:0 12px 28px rgba(3,7,20,.35)}
+.stat-tile .st-num{font-family:'Oswald','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:2.2rem;line-height:1;color:var(--navy-deep)}
+.stat-tile .st-label{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;font-size:.66rem;font-weight:600;color:var(--muted);margin-top:.4rem}
+.stat-tile.accent-red .st-num{color:var(--red)}
+.stat-tile.accent-blue .st-num{color:var(--powder-dark)}
+.st-sub{font-size:.72rem;color:var(--muted);margin-top:.35rem}
+
+/* ============ TEAM BLOCKS (same shape as teams.html divisions) ============ */
+.div-block{margin-top:1.6rem}
+.div-head{
+  background:var(--navy-deep);color:#fff;padding:.85rem 1.1rem;
+  display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;
+  border-radius:8px 8px 0 0;
+}
+.div-title{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;font-weight:600;font-size:1.02rem;letter-spacing:.06em}
+.div-meta{font-size:.74rem;color:#aab3cc}
+.div-fees{display:flex;gap:.45rem;flex-wrap:wrap;margin-left:auto;align-items:center}
+.fee-chip{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;
+  border-radius:999px;padding:.24rem .7rem;font-size:.7rem;font-weight:600;white-space:nowrap;
+}
+.fee-chip.chip-paid{color:var(--powder)}
+.fee-chip.chip-due{color:#f2aab3}
+.fee-chip.chip-clear{color:#9fd8b4}
+.div-body{background:var(--card);color:var(--ink);border-radius:0 0 8px 8px;overflow:hidden;box-shadow:0 18px 40px rgba(3,7,20,.45)}
+
+/* pay-bar: slim collected-percent line for the rollup table. Blue while
+   collecting, green at 100%. Replaces the old pay-ring donut - Addison
+   prefers the line. */
+.pay-bar{display:inline-flex;align-items:center;gap:.45rem;vertical-align:middle}
+.pay-track{width:56px;height:7px;background:#e3e6ee;border-radius:4px;overflow:hidden}
+.pay-fill{display:block;height:100%;background:var(--powder-dark)}
+.pay-bar.full .pay-fill{background:var(--green)}
+.pay-pct{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ============ PAY ROWS + TXN LOG (same drop down as teams.html) ============ */
+.pay-row{cursor:pointer}
+.pay-row:hover td{background:#eef2fa}
+.txn-wrap{background:#f4f6fb;border-bottom:1px solid var(--line);padding:1rem 1.3rem}
+.txn-head{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.4rem}
+.txn-title{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.14em;font-size:.68rem;font-weight:600;color:var(--muted)}
+.txn-sum{font-size:.8rem;color:var(--muted);margin-left:auto}
+.txn-line{display:flex;gap:.8rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line);font-size:.84rem;flex-wrap:wrap}
+.txn-line:last-of-type{border-bottom:none}
+.txn-label{font-weight:600;color:var(--ink);min-width:130px}
+.txn-date{color:var(--muted);font-size:.78rem;min-width:78px}
+.txn-meta{font-family:'SFMono-Regular',Consolas,monospace;font-size:.7rem;color:var(--muted);overflow-wrap:anywhere}
+.txn-amt{margin-left:auto;font-weight:700;color:var(--ink);white-space:nowrap}
+.txn-line .link-red,.txn-line .link-muted{white-space:nowrap}
+.money-wrap{position:relative;display:inline-block;width:110px}
+.money-wrap::before{content:"$";position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.88rem;pointer-events:none}
+.money-wrap input{padding-left:1.5rem;max-width:110px;text-align:right;width:100%;padding-top:.5rem;padding-bottom:.5rem;border:1.5px solid #c9cfdd;border-radius:8px;font-family:'Inter',Arial,sans-serif;font-size:.9rem;color:var(--ink);background:#fff}
+.money-wrap input:focus{outline:2px solid var(--powder);border-color:var(--powder)}
+.txn-desc-in{flex:1;min-width:170px;max-width:300px;padding:.5rem .7rem;border:1.5px solid #c9cfdd;border-radius:8px;font-family:'Inter',Arial,sans-serif;font-size:.85rem;color:var(--ink);background:#fff}
+.txn-desc-in:focus{outline:2px solid var(--powder);border-color:var(--powder)}
+
+/* ============ TOAST ============ */
+.toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--navy-deep);color:#fff;padding:.8rem 1.4rem;border-radius:10px;font-size:.88rem;
+  opacity:0;pointer-events:none;transition:all .25s ease;z-index:99;border:1px solid rgba(255,255,255,.15);max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ MOBILE ============ */
+@media (max-width:760px){
+  .page{padding:1.6rem 1rem 4rem}
+  .page-title{font-size:1.9rem}
+  .stat-tiles{grid-template-columns:1fr 1fr}
+  .topnav{padding:.7rem .9rem}
+  .brand{gap:.55rem}
+  .brand-logo{font-size:1.25rem}
+  .brand-label{font-size:.58rem;letter-spacing:.12em}
+  .div-fees{margin-left:0;width:100%}
+}
+/* Player tables collapse to stacked cards on small screens */
+@media (max-width:640px){
+  .team-table thead{display:none}
+  .team-table,.team-table tbody,.team-table tr,.team-table td{display:block;width:100%}
+  .team-table tr{border-bottom:1px solid var(--line);padding:.5rem 0}
+  .team-table tr:last-child{border-bottom:none}
+  .team-table td{border-bottom:none;padding:.3rem 1rem}
+  .team-table td::before{
+    content:attr(data-label);display:block;
+    font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.14em;
+    font-size:.6rem;font-weight:600;color:var(--muted);margin-bottom:.15rem;
+  }
+  .team-table td.no-label::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<!-- TEMPORARY: light/dark mode trial. Shared toggle button, bottom right of every page. Becomes a real user setting once a Settings page exists. -->
+<link rel="stylesheet" href="../theme-toggle.css">
+<script src="../theme-toggle.js"></script>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="brand">
+    <div class="brand-logo">CB<b>U</b></div>
+    <div class="brand-divider"></div>
+    <div class="brand-label">Team Management</div>
+  </div>
+  <span class="pill pill-navy">Fall 2026</span>
+</nav>
+
+<div class="page">
+  <a class="back-link" href="../teams.html">&#8592; Back to Team Management</a>
+  <div class="eyebrow">Organization Admin</div>
+  <h1 class="page-title display">Season Payments</h1>
+  <div class="title-rule"></div>
+  <p class="page-title-sub">Fall 2026 · every registered player across every team.</p>
+
+  <div id="app"></div>
+
+  <p class="hint-dark" style="margin-top:1rem">Click any player's row to open their full transaction log - installments, retries, refunds, and manual payments. Click a team in the rollup to jump to its players.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Mock data. Structure is what matters; numbers are sample. ---------- */
+const TEAMS = [
+  { id: 'fleming', age: '17U', name: 'Fleming', players: [
+    { n: 'Jace Holloway',   plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Marcus Reed',     plan: 'full',    fee: 2800 },
+    { n: 'Tyler Grant',     plan: 'offline', fee: 2800 },
+    { n: 'Dominic Vasquez', plan: 'inst',    fee: 2700, parts: 2 },
+    { n: 'Chase Whitfield', plan: 'full',    fee: 2500 },
+    { n: 'Eli Thornton',    plan: 'inst',    fee: 2700, parts: 1, failed: true },
+    { n: 'Brayden Cole',    plan: 'offline', fee: 2500, waiting: true },
+    { n: 'Owen Mercer',     plan: 'full',    fee: 1200 }
+  ]},
+  { id: 'mccoy', age: '17U', name: 'McCoy', players: [
+    { n: 'Landon Pierce', plan: 'full',    fee: 2800 },
+    { n: 'Gavin Brooks',  plan: 'full',    fee: 2800 },
+    { n: 'Colton Hayes',  plan: 'offline', fee: 2800 },
+    { n: 'Julian Foster', plan: 'full',    fee: 2500 },
+    { n: 'Nolan Reyes',   plan: 'full',    fee: 2500 },
+    { n: 'Aiden Walsh',   plan: 'offline', fee: 2300 },
+    { n: 'Miles Turner',  plan: 'full',    fee: 2300 }
+  ]},
+  { id: 'olasin', age: '17U', name: 'Olasin', players: [
+    { n: 'Carter Nguyen', plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Xavier Bell',   plan: 'full',    fee: 2800 },
+    { n: 'Ryder Simmons', plan: 'inst',    fee: 2400, parts: 2 },
+    { n: 'Jaxon Price',   plan: 'offline', fee: 2800 },
+    { n: 'Beckett Rowe',  plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Kai Donovan',   plan: 'full',    fee: 2400 },
+    { n: 'Asher Malone',  plan: 'offline', fee: 2400, waiting: true },
+    { n: 'Rocco Delgado', plan: 'inst',    fee: 2100, parts: 2 }
+  ]},
+  { id: 'lawson', age: '16U', name: 'Lawson', players: [
+    { n: 'Bentley Cruz',   plan: 'full',    fee: 2600 },
+    { n: 'Karter Boone',   plan: 'inst',    fee: 2400, parts: 1 },
+    { n: 'Hendrix Vaughn', plan: 'offline', fee: 2600 },
+    { n: 'Silas Monroe',   plan: 'inst',    fee: 2400, parts: 2 },
+    { n: 'Emmett Rios',    plan: 'full',    fee: 2200 },
+    { n: 'Zane Whitaker',  plan: 'inst',    fee: 2100, parts: 1 }
+  ]},
+  { id: 'merrell', age: '16U', name: 'Merrell', players: [
+    { n: 'Grayson Holt',  plan: 'full',    fee: 2600 },
+    { n: 'Knox Barrett',  plan: 'offline', fee: 2600, waiting: true },
+    { n: 'Finn Callahan', plan: 'inst',    fee: 2400, parts: 1 },
+    { n: 'Tatum Brady',   plan: 'full',    fee: 2400 },
+    { n: 'Cash Sutton',   plan: 'offline', fee: 2200 },
+    { n: 'Rhett Palmer',  plan: 'inst',    fee: 2100, parts: 2 }
+  ]}
+];
+
+const PAY_METHODS = ['Visa ••4242', 'Amex ••5009', 'Mastercard ••8821'];
+const INST_DATES = ['06/15/2026', '07/15/2026', '08/15/2026'];
+const PLAN_LABELS = { full: 'Paid in full', inst: 'Installments', offline: 'Offline' };
+const TXN_PILLS = { paid: 'pill-green', scheduled: 'pill-navy', failed: 'pill-red', refunded: 'pill-gold' };
+const TXN_NAMES = { paid: 'Paid', scheduled: 'Scheduled', failed: '⚠ Failed', refunded: 'Refunded' };
+
+const openTxn = {};   // playerId -> true (expanded transaction log)
+const applyOpen = {}; // playerId -> true (apply-payment form open)
+let nextId = 1;
+
+function money(n){ return '$' + Math.round(n).toLocaleString('en-US'); }
+function todayStr(){
+  const n = new Date();
+  return ('0' + (n.getMonth()+1)).slice(-2) + '/' + ('0' + n.getDate()).slice(-2) + '/' + n.getFullYear();
+}
+function mockTxId(seed, suffix){ return 'ch_' + ((seed * 2654435761) % 1e9).toString(36) + 'x' + suffix; }
+
+/* Build each player's transaction log from their plan (once). */
+(function hydrate(){
+  TEAMS.forEach(t => t.players.forEach(p => {
+    p.id = nextId++;
+    p.txns = [];
+    const method = PAY_METHODS[p.id % 3];
+    if (p.plan === 'full'){
+      p.txns.push({ id: nextId++, st: 'paid', date: '06/' + ('0' + (10 + p.id % 15)).slice(-2) + '/2026',
+        label: 'Full Payment', meta: method + ' · ' + mockTxId(p.id, 'f'), amount: p.fee });
+    } else if (p.plan === 'inst'){
+      const per = p.fee / 3;
+      for (let i = 0; i < 3; i++){
+        const st = i < p.parts ? 'paid' : (p.failed && i === p.parts ? 'failed' : 'scheduled');
+        p.txns.push({ id: nextId++, st: st, date: INST_DATES[i], label: 'Installment ' + (i+1) + ' of 3',
+          meta: st === 'scheduled' ? '' : method + ' · ' + mockTxId(p.id, String(i)), amount: per });
+      }
+    } else if (!p.waiting){
+      p.txns.push({ id: nextId++, st: 'paid', date: '06/20/2026',
+        label: 'Offline Payment', meta: 'Check · recorded by admin', amount: p.fee });
+    }
+  }));
+})();
+
+function paidOf(p){
+  return p.txns.filter(x => x.st === 'paid').reduce((n, x) => n + x.amount, 0);
+}
+function hasFailed(p){ return p.txns.some(x => x.st === 'failed'); }
+
+function statusPill(p){
+  const paid = paidOf(p);
+  if (hasFailed(p)) return '<span class="pill pill-red">⚠ Failed</span>';
+  if (p.plan === 'offline' && paid <= 0) return '<span class="pill pill-gold">Waiting for payment</span>';
+  if (paid >= p.fee) return '<span class="pill pill-green">Paid</span>';
+  if (paid > 0) return '<span class="pill pill-blue">Installments</span>';
+  return '<span class="pill pill-red">Unpaid</span>';
+}
+
+function amtDue(bal){
+  return bal > 0 ? '<span class="amt-due">' + money(bal) + '</span>' : '<span class="amt-clear">$0</span>';
+}
+
+function payBar(pct){
+  return '<span class="pay-bar' + (pct >= 100 ? ' full' : '') + '">' +
+    '<span class="pay-track"><span class="pay-fill" style="width:' + Math.min(100, pct) + '%"></span></span>' +
+    '<span class="pay-pct">' + pct + '%</span></span>';
+}
+
+function teamTotals(t){
+  let gross = 0, paid = 0, offline = 0;
+  t.players.forEach(p => {
+    gross += p.fee;
+    paid += Math.min(paidOf(p), p.fee);
+    if (p.plan === 'offline') offline++;
+  });
+  return { gross, paid, offline, out: Math.max(0, gross - paid),
+    pct: gross ? Math.round(paid / gross * 100) : 0 };
+}
+
+/* ---------- Actions (demo-functional, same behavior as teams.html) ---------- */
+function findPlayer(pid){
+  for (const t of TEAMS){
+    const p = t.players.find(x => x.id === pid);
+    if (p) return p;
+  }
+  return null;
+}
+function toggleTxn(pid){
+  if (openTxn[pid]) delete openTxn[pid];
+  else openTxn[pid] = true;
+  render();
+}
+function toggleApply(pid){
+  if (applyOpen[pid]) delete applyOpen[pid];
+  else applyOpen[pid] = true;
+  render();
+}
+function refundTxn(pid, txnId){
+  const p = findPlayer(pid);
+  const txn = p.txns.find(x => x.id === txnId);
+  txn.st = 'refunded';
+  render();
+  toast(money(txn.amount) + ' refunded to ' + p.n + '.');
+}
+function retryTxn(pid, txnId){
+  const p = findPlayer(pid);
+  const txn = p.txns.find(x => x.id === txnId);
+  txn.st = 'paid'; txn.date = todayStr(); txn.meta = PAY_METHODS[p.id % 3] + ' · ' + mockTxId(p.id, 'r');
+  render();
+  toast('Retry succeeded - ' + money(txn.amount) + ' collected from ' + p.n + '.');
+}
+function applyPayment(pid){
+  const p = findPlayer(pid);
+  const amt = Number(document.getElementById('ap-amt-' + pid).value);
+  if (!amt || amt <= 0){ toast('Enter the payment amount first.'); return; }
+  const desc = (document.getElementById('ap-desc-' + pid).value || '').trim();
+  p.txns.push({ id: nextId++, st: 'paid', date: todayStr(),
+    label: desc || (p.plan === 'offline' ? 'Offline Payment' : 'Manual Payment'),
+    meta: 'Recorded by admin', amount: Math.round(amt) });
+  delete applyOpen[pid];
+  render();
+  toast(money(Math.round(amt)) + ' applied to ' + p.n + '.');
+}
+
+/* ---------- Rendering ---------- */
+function txnLog(p, colspan){
+  const paid = Math.min(paidOf(p), p.fee);
+  const bal = Math.max(0, p.fee - paid);
+  const lines = p.txns.map(txn => {
+    let action = '';
+    if (txn.st === 'paid') action = `<button class="link-muted" onclick="event.stopPropagation();refundTxn(${p.id},${txn.id})">Refund</button>`;
+    if (txn.st === 'failed') action = `<button class="link-red" onclick="event.stopPropagation();retryTxn(${p.id},${txn.id})">Retry Charge</button>`;
+    return `
+    <div class="txn-line">
+      <span class="pill ${TXN_PILLS[txn.st]}">${TXN_NAMES[txn.st]}</span>
+      <span class="txn-date">${txn.date}</span>
+      <span class="txn-label">${txn.label}</span>
+      ${txn.meta ? `<span class="txn-meta">${txn.meta}</span>` : ''}
+      <span class="txn-amt">${money(txn.amount)}</span>
+      ${action}
+    </div>`;
+  }).join('');
+  const empty = !p.txns.length
+    ? '<p class="hint" style="padding:.4rem 0;font-size:.8rem;color:var(--muted)">No payments recorded yet - waiting on an offline payment.</p>' : '';
+  const applyLabel = p.plan === 'offline' ? '+ Record Offline Payment' : '+ Apply Payment';
+  const applyForm = applyOpen[p.id] ? `
+    <div class="txn-line" style="border-top:1px solid var(--line)">
+      <span class="txn-label">${p.plan === 'offline' ? 'Record Offline Payment' : 'Apply Payment'}</span>
+      <span class="money-wrap"><input type="number" min="1" step="1" id="ap-amt-${p.id}" placeholder="0" onclick="event.stopPropagation()"></span>
+      <input type="text" class="txn-desc-in" id="ap-desc-${p.id}" placeholder="Description (check #, who paid, why)" onclick="event.stopPropagation()">
+      <span class="txn-date">${todayStr()}</span>
+      <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();applyPayment(${p.id})">Apply</button>
+      <button class="link-muted" onclick="event.stopPropagation();toggleApply(${p.id})">Cancel</button>
+    </div>` : '';
+  return `
+  <tr><td colspan="${colspan}" class="no-label" style="padding:0">
+    <div class="txn-wrap" onclick="event.stopPropagation()">
+      <div class="txn-head">
+        <span class="txn-title">Transaction Log - ${p.n}</span>
+        <span class="txn-sum">Fee ${money(p.fee)} · Paid <b style="color:var(--powder-dark)">${money(paid)}</b> · Balance <b style="color:${bal > 0 ? 'var(--red)' : 'var(--green)'}">${money(bal)}</b></span>
+      </div>
+      ${lines}${empty}
+      ${applyForm}
+      ${!applyOpen[p.id] ? `<div style="margin-top:.7rem"><button class="btn btn-outline-dark btn-sm" onclick="event.stopPropagation();toggleApply(${p.id})">${applyLabel}</button></div>` : ''}
+    </div>
+  </td></tr>`;
+}
+
+function playerRow(p){
+  const paid = Math.min(paidOf(p), p.fee);
+  const bal = Math.max(0, p.fee - paid);
+  const open = openTxn[p.id];
+  const offline = p.plan === 'offline' ? ' <span class="pill pill-red">Offline</span>' : '';
+  return `
+  <tr class="pay-row" onclick="toggleTxn(${p.id})">
+    <td data-label="Player"><span style="color:var(--muted);margin-right:.35rem">${open ? '▾' : '▸'}</span><span class="cell-strong">${p.n}</span>${offline}</td>
+    <td data-label="Plan">${PLAN_LABELS[p.plan]}</td>
+    <td data-label="Status">${statusPill(p)}</td>
+    <td data-label="Fee" class="num">${money(p.fee)}</td>
+    <td data-label="Paid" class="num"><span class="amt-paid">${money(paid)}</span></td>
+    <td data-label="Outstanding" class="num">${amtDue(bal)}</td>
+  </tr>
+  ${open ? txnLog(p, 6) : ''}`;
+}
+
+function render(){
+  let players = 0, gross = 0, paid = 0, offline = 0;
+  TEAMS.forEach(t => {
+    const tt = teamTotals(t);
+    players += t.players.length; gross += tt.gross; paid += tt.paid; offline += tt.offline;
+  });
+  const out = Math.max(0, gross - paid);
+  const pct = gross ? Math.round(paid / gross * 100) : 0;
+
+  const tiles = `
+  <div class="stat-tiles">
+    <div class="stat-tile"><div class="st-num">${players}</div><div class="st-label">Players</div><div class="st-sub">across ${TEAMS.length} teams</div></div>
+    <div class="stat-tile"><div class="st-num">${money(gross)}</div><div class="st-label">Gross Fees</div><div class="st-sub">billed this season</div></div>
+    <div class="stat-tile accent-blue"><div class="st-num">${money(paid)}</div><div class="st-label">Collected</div><div class="st-sub">${pct}% of gross</div></div>
+    <div class="stat-tile accent-red"><div class="st-num">${money(out)}</div><div class="st-label">Outstanding</div><div class="st-sub">still owed</div></div>
+  </div>`;
+
+  const summaryRows = TEAMS.map(t => {
+    const tt = teamTotals(t);
+    return `
+    <tr>
+      <td data-label="Team"><a class="link-red" style="font-size:.88rem" href="#team-${t.id}">${t.age} ${t.name}</a></td>
+      <td data-label="Players" class="ct">${t.players.length}</td>
+      <td data-label="Offline" class="ct">${tt.offline}</td>
+      <td data-label="Gross" class="num">${money(tt.gross)}</td>
+      <td data-label="Collected" class="num"><span class="amt-paid">${money(tt.paid)}</span></td>
+      <td data-label="Outstanding" class="num">${amtDue(tt.out)}</td>
+      <td data-label="Collected %" class="ct">${payBar(tt.pct)}</td>
+    </tr>`;
+  }).join('');
+
+  const summary = `
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Team</th><th class="ct">Players</th><th class="ct">Offline</th>
+          <th class="num">Gross</th><th class="num">Collected</th><th class="num">Outstanding</th>
+          <th class="ct">Collected %</th>
+        </tr></thead>
+        <tbody>
+          ${summaryRows}
+          <tr class="totals-row">
+            <td>Total</td>
+            <td class="ct">${players}</td>
+            <td class="ct">${offline}</td>
+            <td class="num">${money(gross)}</td>
+            <td class="num"><span class="amt-paid">${money(paid)}</span></td>
+            <td class="num">${amtDue(out)}</td>
+            <td class="ct">${payBar(pct)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  const teamBlocks = TEAMS.map(t => {
+    const tt = teamTotals(t);
+    return `
+    <div class="div-block" id="team-${t.id}">
+      <div class="div-head">
+        <span class="div-title">${t.age} ${t.name}</span>
+        <span class="div-meta">${t.players.length} players${tt.offline ? ' · ' + tt.offline + ' offline' : ''}</span>
+        <div class="div-fees">
+          <span class="fee-chip">${money(tt.gross)} gross</span>
+          <span class="fee-chip chip-paid">${money(tt.paid)} collected</span>
+          ${tt.out > 0
+            ? `<span class="fee-chip chip-due">${money(tt.out)} outstanding</span>`
+            : '<span class="fee-chip chip-clear">paid in full</span>'}
+        </div>
+      </div>
+      <div class="div-body">
+        <div class="table-wrap">
+          <table class="team-table">
+            <thead><tr>
+              <th>Player</th><th>Plan</th><th>Status</th>
+              <th class="num">Fee</th><th class="num">Paid</th><th class="num">Outstanding</th>
+            </tr></thead>
+            <tbody>${t.players.map(playerRow).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('app').innerHTML = tiles + summary + teamBlocks;
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+render();
+</script>
+
+</body>
+</html>

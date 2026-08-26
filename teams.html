@@ -338,6 +338,13 @@ input[disabled]{background:var(--row-alt);color:var(--muted)}
 .reg-link code{font-family:'Inter',monospace;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .stat-tiles.four{grid-template-columns:repeat(4,1fr)}
 .stat-tiles.five{grid-template-columns:repeat(5,1fr)}
+.stat-tiles.six{grid-template-columns:repeat(6,1fr)}
+/* Six-up tiles get tight: keep every number on one line at a slightly
+   smaller size, and break to 3+3 before the tiles start squeezing. */
+.stat-tiles.six .st-num{font-size:1.55rem;white-space:nowrap}
+@media (max-width:1100px){
+  .stat-tiles.six{grid-template-columns:repeat(3,1fr)}
+}
 .st-sub{font-size:.72rem;color:var(--muted);margin-top:.35rem}
 .progress{height:8px;background:#e3e6ee;border-radius:99px;overflow:hidden;margin-top:.5rem}
 .progress > span{display:block;height:100%;background:var(--green);border-radius:99px}
@@ -488,6 +495,31 @@ input[disabled]{background:var(--row-alt);color:var(--muted)}
 .comms-hist li:last-child{border-bottom:none}
 .comms-when{color:var(--muted);font-size:.74rem}
 .totals-row td{font-weight:700;background:#eef1f7!important;border-top:2px solid var(--navy-deep)}
+/* Season payments: revenue-by-team rollup, layout from the Tampa-style
+   report Addison liked. Collapsible so a 20-team summer doesn't force a
+   scroll past the rollup to reach the player list. */
+.roll-head{
+  width:100%;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;
+  background:var(--navy-deep);color:#fff;border:none;cursor:pointer;text-align:left;
+  padding:.85rem 1.1rem;border-radius:8px 8px 0 0;
+  font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;font-weight:600;
+}
+.roll-head:hover{background:#1b2749}
+.roll-head.closed{border-radius:8px}
+.roll-caret{margin-left:auto;font-size:.7rem;letter-spacing:.14em;color:#aab3cc;white-space:nowrap}
+.roll-head:hover .roll-caret{color:#fff}
+.card.roll-body{border-radius:0 0 8px 8px}
+.pay-bar{display:inline-flex;align-items:center;gap:.45rem;vertical-align:middle}
+.pay-track{width:56px;height:7px;background:#e3e6ee;border-radius:4px;overflow:hidden}
+.pay-fill{display:block;height:100%;background:var(--powder-dark)}
+.pay-bar.full .pay-fill{background:var(--green)}
+.pay-pct{font-size:.72rem;color:var(--muted)}
+.cell-c{text-align:center}
+.cell-r{text-align:right}
+.amt-paid{color:var(--green);font-weight:600}
+.amt-due{color:var(--red);font-weight:600}
+.amt-clear{color:var(--green);font-weight:600}
+.stat-tile.accent-green .st-num{color:var(--green)}
 .pay-ring{
   width:36px;height:36px;border-radius:50%;flex:none;display:inline-grid;place-items:center;
   background:conic-gradient(var(--green) calc(var(--p)*1%), #e3e6ee 0);
@@ -543,6 +575,7 @@ input[disabled]{background:var(--row-alt);color:var(--muted)}
   .stat-tiles{grid-template-columns:1fr 1fr}
   .stat-tiles.four{grid-template-columns:1fr 1fr}
   .stat-tiles.five{grid-template-columns:1fr 1fr}
+  .stat-tiles.six{grid-template-columns:1fr 1fr}
   .team-actions{justify-content:flex-start}
   .team-name{font-size:1.5rem}
   .topnav{padding:.7rem .9rem}
@@ -578,6 +611,9 @@ input[disabled]{background:var(--row-alt);color:var(--muted)}
   .btn-pulse{animation:none!important}
 }
 </style>
+<!-- TEMPORARY: light/dark mode trial. Shared toggle button, bottom right of every page. Becomes a real user setting once a Settings page exists. -->
+<link rel="stylesheet" href="theme-toggle.css">
+<script src="theme-toggle.js"></script>
 </head>
 <body>
 
@@ -653,6 +689,7 @@ let editStaffId = null;      // staff entry whose role is being edited
 let poolFilters = null;      // tryout pool: {divs:{divId:true}, q, pitch:'all'|'pitched'|'no', showPlaced}
 let seasonPayOpen = false;   // season-wide payments page
 let seasonPayFilters = { team: 'all', status: 'all' };
+let seasonRollupOpen = true; // revenue-by-team rollup expanded (collapsible for 20+ team summers)
 let seasonJerseysOpen = false;              // season-wide uniform orders page
 let jerseyFilters = { team: 'all' };
 let sizeTotalsOpen = false;                 // size totals panel
@@ -1291,7 +1328,7 @@ function renderLanding(){
     sFees += stt.total; sCollected += stt.paid;
   });
   const sPct = sFees ? Math.round(sCollected / sFees * 100) : 0;
-  const sRegColor = !sRostered ? 'var(--muted)' : (sRegistered === sRostered ? 'var(--green)' : 'var(--red)');
+  const sRegColor = !sRostered ? 'var(--muted)' : (sRegistered === sRostered ? 'var(--navy-deep)' : 'var(--red)');
 
   const archivedBanner = s.status === 'archived' ? `
     <div class="archived-note">
@@ -1323,20 +1360,25 @@ function renderLanding(){
     </div>
   </div>
   ${archivedBanner}
-  <div class="stat-tiles five">
+  <div class="stat-tiles six">
     <div class="stat-tile"><div class="st-num">${s.divisions.length}</div><div class="st-label">Divisions</div></div>
     <div class="stat-tile accent-red"><div class="st-num">${s.teams.length}</div><div class="st-label">Teams</div></div>
     <div class="stat-tile"><div class="st-num">${sRostered} <span style="color:#c6ccdb;font-weight:500">|</span> <span style="color:${sRegColor}">${sRegistered}</span></div><div class="st-label">Rostered | Registered</div></div>
     <div class="stat-tile"><div class="st-num">${money(sFees)}</div><div class="st-label">Total Fees</div><div class="st-sub">across the whole season</div></div>
-    <div class="stat-tile accent-red">
+    <div class="stat-tile accent-green">
       <div class="st-num">${money(sCollected)}</div>
       <div class="st-label">Collected</div>
       <div class="st-sub">${sPct}% of total fees</div>
       <div class="progress"><span style="width:${sPct}%"></span></div>
     </div>
+    <div class="stat-tile accent-red">
+      <div class="st-num">${money(Math.max(0, sFees - sCollected))}</div>
+      <div class="st-label">Outstanding</div>
+      <div class="st-sub">still owed</div>
+    </div>
   </div>
   ${s.divisions.length ? `
-  <div class="card card-pad">
+  <div class="card card-pad division-list">
     ${s.divisions.map(d => renderDivision(s, d)).join('')}
   </div>` : `
     <div class="card card-pad" style="text-align:center">
@@ -1417,7 +1459,9 @@ function renderTeamRow(s, d, t){
   const hasOv = teamHasOverride(t);
   const rCount = (t.roster || []).length;
   const rReg = (t.roster || []).filter(p => p.registered).length;
-  const regColor = !rCount ? 'var(--muted)' : (rReg === rCount ? 'var(--green)' : 'var(--red)');
+  /* Fully registered reads as settled: both numbers plain ink. Red only
+     while the registered count trails the roster. */
+  const regColor = !rCount ? 'var(--muted)' : (rReg === rCount ? 'var(--ink)' : 'var(--red)');
 
   const editor = openOverride[t.id] ? `
     <tr><td colspan="5" class="no-label" style="padding:0">
@@ -2185,8 +2229,9 @@ function applyPayment(pid){
   if (!hit) return;
   const amt = Number(document.getElementById('ap-amt-' + pid).value);
   if (!amt || amt <= 0){ toast('Enter the payment amount first.'); return; }
+  const desc = (document.getElementById('ap-desc-' + pid).value || '').trim();
   ensureTxns(hit.s, hit.d, hit.t, hit.p);
-  hit.p.txns.push({ id: nid(), status: 'paid', date: todayStr(), label: 'Manual Payment',
+  hit.p.txns.push({ id: nid(), status: 'paid', date: todayStr(), label: desc || 'Manual Payment',
     method: 'Applied by admin', txId: '', amount: Math.round(amt) });
   hit.p.paid = (hit.p.paid || 0) + Math.round(amt);
   delete applyOpen[pid];
@@ -2231,6 +2276,7 @@ function buildTxnLog(s, d, t, p, colspan){
     <div class="txn-line" style="border-top:1px solid var(--line)">
       <span class="txn-label">Apply Payment</span>
       <span class="money-wrap"><input type="number" min="1" step="1" id="ap-amt-${p.id}" placeholder="0"></span>
+      <input type="text" id="ap-desc-${p.id}" placeholder="Description (check #, who paid, why)" style="flex:1;min-width:170px;max-width:300px">
       <span class="txn-date">${todayStr()}</span>
       <button class="btn btn-primary btn-sm" onclick="applyPayment(${p.id})">Apply</button>
       <button class="link-muted" onclick="toggleApply(${p.id})">Cancel</button>
@@ -2271,7 +2317,7 @@ function renderPayRow(s, d, t, p, showTeam){
     <td data-label="Plan">${p.plan === 'installments' ? 'Installments' : (p.plan === 'full' ? 'Paid in full' : '<span style="color:var(--muted)">—</span>')}</td>
     <td data-label="Fee">${money(fee)}</td>
     <td data-label="Paid">${p.registered ? `<span class="pay-cell"><span class="pay-ring ${p.payFailed ? 'failed' : ''}" style="--p:${payPct}" data-pct="${payPct}%"></span><span>${money(paid)}</span></span>` : money(paid)}</td>
-    <td data-label="Balance">${bal ? money(bal) : '<span style="color:var(--green);font-weight:600">$0</span>'}</td>
+    <td data-label="Balance">${bal ? `<span class="amt-due">${money(bal)}</span>` : '<span style="color:var(--green);font-weight:600">$0</span>'}</td>
     <td data-label="Status">${status}</td>
   </tr>
   ${open ? buildTxnLog(s, d, t, p, cols) : ''}`;
@@ -2299,7 +2345,7 @@ function renderPaymentsTab(s, d, t){
             <td data-label="" class="no-label"></td>
             <td data-label="Fee">${money(totFee)}</td>
             <td data-label="Paid">${money(totPaid)}</td>
-            <td data-label="Balance">${money(Math.max(0, totFee - totPaid))}</td>
+            <td data-label="Balance">${totFee - totPaid > 0 ? `<span class="amt-due">${money(totFee - totPaid)}</span>` : '<span style="color:var(--green);font-weight:600">$0</span>'}</td>
             <td data-label="" class="no-label"></td>
           </tr>
         </tbody>
@@ -2313,6 +2359,7 @@ function renderPaymentsTab(s, d, t){
 function openSeasonPayments(){
   seasonPayOpen = true;
   seasonJerseysOpen = false;
+  seasonRollupOpen = true;
   seasonPayFilters = { team: 'all', status: 'all' };
   for (const k in openTxn) delete openTxn[k];
   for (const k in applyOpen) delete applyOpen[k];
@@ -2322,6 +2369,25 @@ function openSeasonPayments(){
 function closeSeasonPayments(){ seasonPayOpen = false; render(); window.scrollTo({top:0}); }
 function setSeasonPayTeam(v){ seasonPayFilters.team = v; render(); }
 function setSeasonPayStatus(v){ seasonPayFilters.status = v; render(); }
+function toggleSeasonRollup(){ seasonRollupOpen = !seasonRollupOpen; render(); }
+/* Clicking a team in the rollup filters the player list to that team and
+   collapses the rollup so the list is right there - no scrolling. */
+function pickRollupTeam(teamId){
+  seasonPayFilters.team = String(teamId);
+  seasonRollupOpen = false;
+  render();
+}
+/* The warning badge on a rollup row jumps straight to that team's FAILED
+   payments: team filter + failed status, rollup collapsed. */
+function pickRollupTeamFailed(teamId){
+  seasonPayFilters.team = String(teamId);
+  seasonPayFilters.status = 'failed';
+  seasonRollupOpen = false;
+  render();
+}
+function seasonPayBar(pct){
+  return '<span class="pay-bar' + (pct >= 100 ? ' full' : '') + '"><span class="pay-track"><span class="pay-fill" style="width:' + Math.min(100, pct) + '%"></span></span><span class="pay-pct">' + pct + '%</span></span>';
+}
 function payCategory(s, d, t, p){
   const fee = playerFee(s, d, t, p);
   const paid = Math.min(p.paid || 0, fee);
@@ -2333,21 +2399,42 @@ function payCategory(s, d, t, p){
 }
 const SEASON_PAY_STATUSES = { all: 'All', paid: 'Paid', inst: 'Installments', unpaid: 'Unpaid', failed: '⚠ Failed', notreg: 'Not Registered' };
 function renderSeasonPayments(s){
-  let totFee = 0, totPaid = 0, failNames = [];
+  let totFee = 0, totPaid = 0, totPlayers = 0, totRegistered = 0, totOffline = 0, failNames = [];
+  const teamStats = [];
   const allRows = [];
   s.teams.forEach(function(t){
     const d = s.divisions.find(x => x.id === t.divId);
     if (!d) return;
+    let tFee = 0, tPaid = 0, tOff = 0, tFails = 0;
     (t.roster || []).forEach(function(p){
       ensureTxns(s, d, t, p);
       reconcileFailed(s, d, t, p);
       const fee = playerFee(s, d, t, p);
-      totFee += fee; totPaid += Math.min(p.paid || 0, fee);
-      if (p.payFailed) failNames.push(p.name + ' (' + t.name + ')');
+      tFee += fee; tPaid += Math.min(p.paid || 0, fee);
+      if (p.plan === 'offline') tOff++;
+      if (p.payFailed){ failNames.push(p.name + ' (' + t.name + ')'); tFails++; }
       if (seasonPayFilters.team !== 'all' && t.id !== Number(seasonPayFilters.team)) return;
-      if (seasonPayFilters.status !== 'all' && payCategory(s, d, t, p) !== seasonPayFilters.status) return;
+      if (seasonPayFilters.status !== 'all'){
+        if (seasonPayFilters.status === 'unpaid'){
+          /* Per Addison: Unpaid = anyone with a balance due, not just $0
+             paid. A half-paid installment plan still owes money, so it
+             shows here alongside fully unpaid and failed players. */
+          if (!p.registered || fee <= 0 || Math.min(p.paid || 0, fee) >= fee) return;
+        } else if (seasonPayFilters.status === 'inst'){
+          /* Per Addison: Installments = everyone ON an installment plan,
+             finished or not. The ones still owing also appear under
+             Unpaid; the finished ones also appear under Paid. */
+          if (!p.registered || p.plan !== 'installments') return;
+        } else if (payCategory(s, d, t, p) !== seasonPayFilters.status) return;
+      }
       allRows.push(renderPayRow(s, d, t, p, true));
     });
+    const tReg = (t.roster || []).filter(p => p.registered).length;
+    totFee += tFee; totPaid += tPaid; totOffline += tOff;
+    totPlayers += (t.roster || []).length;
+    totRegistered += tReg;
+    teamStats.push({ t: t, d: d, players: (t.roster || []).length, reg: tReg, off: tOff, fails: tFails, gross: tFee, paid: tPaid,
+      out: Math.max(0, tFee - tPaid), pct: tFee ? Math.round(tPaid / tFee * 100) : 0 });
   });
   const pct = totFee ? Math.round(totPaid / totFee * 100) : 0;
   const failStrip = failNames.length ? `
@@ -2367,18 +2454,69 @@ function renderSeasonPayments(s){
         </div>
       </div>
     </div>
-    <div class="stat-tiles four" style="margin-top:1.2rem">
+    <div class="stat-tiles ${failNames.length ? 'five' : 'four'}" style="margin-top:1.2rem">
+      <div class="stat-tile"><div class="st-num">${totPlayers}</div><div class="st-label">Players</div><div class="st-sub">across ${teamStats.length} team${teamStats.length === 1 ? '' : 's'}</div></div>
       <div class="stat-tile"><div class="st-num">${money(totFee)}</div><div class="st-label">Total Fees</div></div>
-      <div class="stat-tile accent-red">
+      <div class="stat-tile accent-green">
         <div class="st-num">${money(totPaid)}</div>
         <div class="st-label">Collected</div>
         <div class="st-sub">${pct}% of total fees</div>
         <div class="progress"><span style="width:${pct}%"></span></div>
       </div>
-      <div class="stat-tile"><div class="st-num">${money(Math.max(0, totFee - totPaid))}</div><div class="st-label">Balance Due</div></div>
-      <div class="stat-tile ${failNames.length ? 'accent-red' : ''}"><div class="st-num">${failNames.length}</div><div class="st-label">Failed Payments</div></div>
+      <div class="stat-tile accent-red"><div class="st-num">${money(Math.max(0, totFee - totPaid))}</div><div class="st-label">Balance Due</div></div>
+      ${failNames.length ? `<div class="stat-tile accent-red"><div class="st-num">${failNames.length}</div><div class="st-label">Failed Payments</div></div>` : ''}
     </div>
     ${failStrip}
+    <div style="margin-top:1.2rem">
+      <button class="roll-head ${seasonRollupOpen ? '' : 'closed'}" onclick="toggleSeasonRollup()" aria-expanded="${seasonRollupOpen}">
+        <span>Revenue by Team</span>
+        <span class="fee-chip">${teamStats.length} team${teamStats.length === 1 ? '' : 's'}</span>
+        ${seasonRollupOpen ? '' : `<span class="fee-chip">${pct}% collected</span>`}
+        <span class="roll-caret">${seasonRollupOpen ? '&#9662; Collapse' : '&#9656; Expand'}</span>
+      </button>
+      ${seasonRollupOpen ? (function(){
+        /* BEN: the Offline column only renders when the season actually
+           accepts offline payments (s.offlineAccepted). This high school
+           program is card-only, so the column is omitted entirely instead
+           of showing a dead column of zeros. Seasons that do accept offline
+           get the column back, counting each team's offline payers. */
+        const showOffline = !!s.offlineAccepted;
+        const regNum = function(players, reg){
+          const c = !players ? 'var(--muted)' : (reg === players ? 'var(--ink)' : 'var(--red)');
+          return `<span class="cell-strong">${players}</span> <span style="color:#c6ccdb;padding:0 .15rem">|</span> <span style="font-weight:600;color:${c}">${reg}</span>`;
+        };
+        return `
+      <div class="card roll-body">
+        <div class="table-wrap">
+          <table class="team-table">
+            <thead><tr><th>Team</th><th class="cell-c">Players | Registered</th>${showOffline ? '<th class="cell-c">Offline</th>' : ''}<th class="cell-r">Gross</th><th class="cell-r">Collected</th><th class="cell-r">Outstanding</th><th class="cell-c">Collected %</th></tr></thead>
+            <tbody>
+              ${teamStats.map(ts => `
+              <tr>
+                <td data-label="Team"><button class="link-red" style="font-size:.88rem;padding:0" onclick="pickRollupTeam(${ts.t.id})">${esc(ts.t.name)}</button>${ts.fails ? ` <button class="pill pill-red" style="margin-left:.45rem" title="${ts.fails} failed payment${ts.fails > 1 ? 's' : ''} - click to review" onclick="pickRollupTeamFailed(${ts.t.id})">⚠ ${ts.fails}</button>` : ''}<div class="cell-sub">${esc(divShort(ts.d.name))}</div></td>
+                <td data-label="Players | Registered" class="cell-c" style="white-space:nowrap">${regNum(ts.players, ts.reg)}</td>
+                ${showOffline ? `<td data-label="Offline" class="cell-c">${ts.off}</td>` : ''}
+                <td data-label="Gross" class="cell-r">${money(ts.gross)}</td>
+                <td data-label="Collected" class="cell-r"><span class="amt-paid">${money(ts.paid)}</span></td>
+                <td data-label="Outstanding" class="cell-r">${ts.out ? `<span class="amt-due">${money(ts.out)}</span>` : '<span class="amt-clear">$0</span>'}</td>
+                <td data-label="Collected %" class="cell-c">${seasonPayBar(ts.pct)}</td>
+              </tr>`).join('')}
+              <tr class="totals-row">
+                <td data-label="" class="no-label">Total</td>
+                <td data-label="Players | Registered" class="cell-c" style="white-space:nowrap">${regNum(totPlayers, totRegistered)}</td>
+                ${showOffline ? `<td data-label="Offline" class="cell-c">${totOffline}</td>` : ''}
+                <td data-label="Gross" class="cell-r">${money(totFee)}</td>
+                <td data-label="Collected" class="cell-r"><span class="amt-paid">${money(totPaid)}</span></td>
+                <td data-label="Outstanding" class="cell-r">${totFee - totPaid > 0 ? `<span class="amt-due">${money(totFee - totPaid)}</span>` : '<span class="amt-clear">$0</span>'}</td>
+                <td data-label="Collected %" class="cell-c">${seasonPayBar(pct)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+      })() + `
+      <p class="hint-dark" style="margin-top:.6rem">Click a team to filter the player list below to just that team.</p>` : ''}
+    </div>
     <div class="season-bar" style="margin:1.4rem 0 1rem">
       <div>
         <label class="field-label" style="color:#aab3cc">Team</label>
@@ -3924,7 +4062,12 @@ function seedPayments(s){
     (t.roster || []).forEach(p => {
       if (!p.registered) return;
       const fee = playerFee(s, d, t, p);
-      p.paid = (p.plan === 'full') ? fee : Math.round(fee * ((p.completion >= 100) ? 0.66 : 0.33));
+      if (p.plan === 'full') p.paid = fee;
+      /* Some installment plans have finished all three payments - they show
+         the fully green ring and a Paid pill while keeping the
+         Installments plan label. */
+      else if (p.id % 5 === 0) p.paid = fee;
+      else p.paid = Math.round(fee * ((p.completion >= 100) ? 0.66 : 0.33));
     });
   });
 }
@@ -3934,6 +4077,10 @@ function demoLoadSample(){
   const d27 = nid(), d28 = nid(), d29 = nid();
   const summer = {
     id: nid(), name: 'Summer 2026', program: 'hs', status: 'active',
+    /* BEN: per Addison - this HS program does not accept offline payments,
+       so the season payments rollup hides its Offline column entirely.
+       Set true on a season that takes checks/cash and the column returns. */
+    offlineAccepted: false,
     feeTypes: [{id:ftPP,name:'Position Player',def:1500},{id:ftP,name:'Pitcher',def:950}],
     divisions: [
       {id:d27,name:'Class of 2027',kind:'hs',prices:{}},
@@ -3956,9 +4103,11 @@ function demoLoadSample(){
   summer.teams.find(t => t.name === 'Merrell').overrides[ftPP] = 1350; /* sample team-level override */
   /* Menendez gets a hand-built roster (mirrors the app screenshot) */
   const menendez = summer.teams.find(t => t.name === 'Menendez');
+  /* Fully registered on purpose (7/7) - demos the all-black
+     Players | Registered count when nobody is outstanding */
   [['Johnny Adams','C',1,'full','3'],['Bryce Besece','C',1,'inst','4'],['Cole Davidson','3B',1,'full','47'],
-   ['Ryan Dejnak','SS',1,'inst','15'],['Bryan Eberly','RHP',1,'full','25'],['Alejandro Fernandez','LHP',0,null,''],
-   ['Ryder Fogler','RHP',1,'inst','12'],['Trey Glaser','CF',0,null,'0'],['Josiah Guevara','SS',1,'full','5']
+   ['Ryan Dejnak','SS',1,'inst','15'],['Bryan Eberly','RHP',1,'full','25'],
+   ['Ryder Fogler','RHP',1,'inst','12'],['Josiah Guevara','SS',1,'full','5']
   ].forEach(function(row, i){
     menendez.roster.push({ id: nid(), name: row[0], pos: row[1], jersey: row[4],
       email: slugify(row[0]) + '@email.com', phone: '(904) 555-02' + ('0' + i).slice(-2),
@@ -3967,6 +4116,15 @@ function demoLoadSample(){
       plan: row[3] === 'full' ? 'full' : (row[3] === 'inst' ? 'installments' : null), paid: 0 });
   });
   seedPayments(summer);
+  /* Fleming is fully registered AND fully paid on purpose - demos the
+     all-green team: 13 | 13 in ink, $0 outstanding, 100% green bar in the
+     rollup, every payment ring full. */
+  const fleming = summer.teams.find(t => t.name === 'Fleming');
+  const flemingDiv = summer.divisions.find(x => x.id === fleming.divId);
+  fleming.roster.forEach(function(p){
+    if (!p.registered){ p.registered = true; p.completion = 100; p.plan = (p.id % 2) ? 'full' : 'installments'; }
+    p.paid = playerFee(summer, flemingDiv, fleming, p);
+  });
   /* One Stripe-style failed installment to demo the failure surfacing */
   const fp = menendez.roster.find(r => r.name === 'Ryan Dejnak');
   if (fp) fp.payFailed = true;

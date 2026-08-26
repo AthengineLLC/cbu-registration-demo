@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Season Payments - Team Management</title>
+
+<!--
+  This links the real athengine stylesheet. Every class you use from
+  CHEATSHEET.md renders exactly as it does in the product.
+
+  Use the cheatsheet's components where they exist. If you need something it
+  does not have, build it: put the CSS in the data-new-components block below
+  and comment the component at its first use in the body.
+-->
+<link rel="stylesheet" href="https://cbu.athengine.com/proto.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page scaffolding. Leave this alone. */
+  :root {
+    --font-display-loaded: "Barlow Condensed";
+    --font-body-loaded: "Inter";
+  }
+  .proto-page { padding: 32px 24px 96px; }
+  .proto-page > * + * { margin-top: 24px; }
+</style>
+
+<style data-new-components>
+  /* Anything the design system does not have yet goes here, and ONLY here.
+     One short comment per component saying what it is. Use var(--token)
+     colors, never hex. Do not prefix new classes with ui-. */
+
+  /* metric-card: a compact summary card with a small uppercase label, a big
+     number, and a footnote. The stat tile in the system carries a tone on the
+     whole tile; this one colors only the value, so a row of them reads as one
+     scannable strip: players and gross stay ink, collected is blue, and
+     outstanding is red (red is always what is owed). */
+  .metric-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 14px 16px;
+  }
+  .metric-card__label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .metric-card__value {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+    margin-top: .25rem;
+  }
+  .metric-card__value--collected { color: var(--blue); }
+  .metric-card__value--outstanding { color: var(--accent); }
+  .metric-card__note {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: .2rem;
+  }
+
+  /* pay-bar: a small inline progress line with a percent label, used in the
+     Collected % column. Reads faster in a table row than a ring. Fill is blue
+     while collecting and flips green at 100%. */
+  .pay-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+  }
+  .pay-bar__track {
+    width: 56px;
+    height: 7px;
+    background: var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pay-bar__fill {
+    display: block;
+    height: 100%;
+    background: var(--blue);
+  }
+  .pay-bar--full .pay-bar__fill { background: var(--green); }
+  .pay-bar__pct {
+    font-size: .75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* amount colors: money cells keep the same code everywhere on the page.
+     Collected is blue, owed is red, settled ($0 owed) is green. */
+  .amt-collected { color: var(--blue); font-weight: 600; }
+  .amt-due { color: var(--accent); font-weight: 600; }
+  .amt-clear { color: var(--green); font-weight: 600; }
+
+  /* totals-row: a bold grand-total row pinned under a data table. */
+  .totals-row td {
+    font-weight: 700;
+    border-top: 2px solid var(--navy);
+    background: var(--bg);
+  }
+
+  /* team-pay-summary: the one-line money recap that sits in a team section
+     header, next to the title. */
+  .team-pay-summary {
+    font-size: .8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* pay-row + txn-panel: an expandable payment row. Clicking a player's row
+     opens their full transaction log in a panel row directly beneath it,
+     exactly like the drop down on the current team management payments page.
+     Nothing in the cheatsheet expands a table row. */
+  .pay-row { cursor: pointer; }
+  .pay-row__caret {
+    display: inline-block;
+    width: 1rem;
+    color: var(--muted);
+  }
+  .pay-row__plan {
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  .txn-cell { padding: 0; }
+  .txn-panel {
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: .8rem 1.1rem .9rem 2.1rem;
+  }
+  .txn-head {
+    display: flex;
+    align-items: baseline;
+    gap: .9rem;
+    flex-wrap: wrap;
+    margin-bottom: .35rem;
+  }
+  .txn-title {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-weight: 700;
+    font-size: .85rem;
+    color: var(--navy);
+  }
+  .txn-sum {
+    font-size: .78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .txn-line {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    flex-wrap: wrap;
+    padding: .4rem 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: .8rem;
+  }
+  .txn-line:last-of-type { border-bottom: 0; }
+  .txn-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .txn-meta { color: var(--muted); font-size: .72rem; }
+  .txn-amt {
+    margin-left: auto;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .txn-actions { margin-top: .6rem; }
+
+  /* table-note: a quiet caption line under a table explaining an interaction. */
+  .table-note {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: .6rem;
+  }
+
+  /* team-sections: stacks the per-team sections with the page's own rhythm,
+     since they live inside one container div. */
+  .team-sections > * + * { margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<main class="proto-page">
+
+  <a class="ui-button ui-button--tertiary" href="team-management-new-look.html">Back to Team Management</a>
+
+  <section class="card ui-list-page">
+    <div class="ui-list-page__header">
+      <div class="portal-page-hero-copy">
+        <h1>Season Payments</h1>
+        <p>Fall 2026 season, every registered player across every team.</p>
+      </div>
+    </div>
+
+    <!-- NEW COMPONENT: metric-card
+         A compact summary card: small uppercase label, big value, footnote.
+         Players and gross stay ink, collected is blue, outstanding is red.
+         The system stat tile tones the whole tile; this colors only the value
+         so the four read as one strip. Values are filled in by the script
+         below from the same data that drives the tables. -->
+    <div class="metric-cards" id="metric-cards"></div>
+  </section>
+
+  <section class="card ui-detail-section">
+    <div class="ui-detail-section__header">
+      <div class="ui-detail-section__copy">
+        <p class="ui-detail-section__kicker">Fall 2026</p>
+        <h2 class="ui-detail-section__title">Revenue by team</h2>
+      </div>
+    </div>
+    <div class="ui-detail-section__body">
+      <div class="ui-data-table__scroll">
+        <table class="ui-data-table ui-data-table--zebra ui-data-table--hover">
+          <thead class="ui-data-table__head">
+            <tr>
+              <th scope="col" class="ui-data-table__th">Team</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Players</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Offline</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Gross</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Collected</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Outstanding</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Collected %</th>
+            </tr>
+          </thead>
+          <tbody class="ui-data-table__body" id="summary-body"></tbody>
+          <!-- NEW COMPONENT: totals-row
+               A bold grand-total row pinned under the table body. -->
+          <tfoot id="summary-foot"></tfoot>
+        </table>
+      </div>
+      <p class="table-note">Click a team name to jump to its players below.</p>
+    </div>
+  </section>
+
+  <!-- One ui-detail-section per team is rendered here by the script. Each
+       player row is a NEW COMPONENT pay-row: clicking it drops open the
+       txn-panel row beneath it with that player's full transaction log,
+       installments, retries, refunds, and manual payments, the same drop down
+       the current team management payments page has. -->
+  <div class="team-sections" id="team-sections"></div>
+
+</main>
+
+<script>
+/* Demo data. Structure is what matters; numbers are sample. */
+var TEAMS = [
+  { id: 'fleming', age: '17U', name: 'Fleming', players: [
+    { n: 'Jace Holloway',   plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Marcus Reed',     plan: 'full',    fee: 2800 },
+    { n: 'Tyler Grant',     plan: 'offline', fee: 2800 },
+    { n: 'Dominic Vasquez', plan: 'inst',    fee: 2700, parts: 2 },
+    { n: 'Chase Whitfield', plan: 'full',    fee: 2500 },
+    { n: 'Eli Thornton',    plan: 'inst',    fee: 2700, parts: 1, failed: true },
+    { n: 'Brayden Cole',    plan: 'offline', fee: 2500, waiting: true },
+    { n: 'Owen Mercer',     plan: 'full',    fee: 1200 }
+  ]},
+  { id: 'mccoy', age: '17U', name: 'McCoy', players: [
+    { n: 'Landon Pierce', plan: 'full',    fee: 2800 },
+    { n: 'Gavin Brooks',  plan: 'full',    fee: 2800 },
+    { n: 'Colton Hayes',  plan: 'offline', fee: 2800 },
+    { n: 'Julian Foster', plan: 'full',    fee: 2500 },
+    { n: 'Nolan Reyes',   plan: 'full',    fee: 2500 },
+    { n: 'Aiden Walsh',   plan: 'offline', fee: 2300 },
+    { n: 'Miles Turner',  plan: 'full',    fee: 2300 }
+  ]},
+  { id: 'olasin', age: '17U', name: 'Olasin', players: [
+    { n: 'Carter Nguyen', plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Xavier Bell',   plan: 'full',    fee: 2800 },
+    { n: 'Ryder Simmons', plan: 'inst',    fee: 2400, parts: 2 },
+    { n: 'Jaxon Price',   plan: 'offline', fee: 2800 },
+    { n: 'Beckett Rowe',  plan: 'inst',    fee: 2700, parts: 1 },
+    { n: 'Kai Donovan',   plan: 'full',    fee: 2400 },
+    { n: 'Asher Malone',  plan: 'offline', fee: 2400, waiting: true },
+    { n: 'Rocco Delgado', plan: 'inst',    fee: 2100, parts: 2 }
+  ]},
+  { id: 'lawson', age: '16U', name: 'Lawson', players: [
+    { n: 'Bentley Cruz',   plan: 'full',    fee: 2600 },
+    { n: 'Karter Boone',   plan: 'inst',    fee: 2400, parts: 1 },
+    { n: 'Hendrix Vaughn', plan: 'offline', fee: 2600 },
+    { n: 'Silas Monroe',   plan: 'inst',    fee: 2400, parts: 2 },
+    { n: 'Emmett Rios',    plan: 'full',    fee: 2200 },
+    { n: 'Zane Whitaker',  plan: 'inst',    fee: 2100, parts: 1 }
+  ]},
+  { id: 'merrell', age: '16U', name: 'Merrell', players: [
+    { n: 'Grayson Holt',  plan: 'full',    fee: 2600 },
+    { n: 'Knox Barrett',  plan: 'offline', fee: 2600, waiting: true },
+    { n: 'Finn Callahan', plan: 'inst',    fee: 2400, parts: 1 },
+    { n: 'Tatum Brady',   plan: 'full',    fee: 2400 },
+    { n: 'Cash Sutton',   plan: 'offline', fee: 2200 },
+    { n: 'Rhett Palmer',  plan: 'inst',    fee: 2100, parts: 2 }
+  ]}
+];
+
+var METHODS = ['Visa •4242', 'Amex •5009', 'Mastercard •8821'];
+var INST_DATES = ['06/15/2026', '07/15/2026', '08/15/2026'];
+var PLAN_LABELS = { full: 'Paid in full', inst: 'Installments', offline: 'Offline' };
+
+function money(n){ return '$' + n.toLocaleString('en-US'); }
+function txId(seed, suffix){ return 'ch_' + ((seed * 2654435761) % 1e9).toString(36) + suffix; }
+
+/* Build each player's transaction log and paid total from their plan. */
+function hydrate(){
+  var seed = 1;
+  TEAMS.forEach(function(t){
+    t.players.forEach(function(p){
+      p.seed = seed++;
+      p.txns = [];
+      if (p.plan === 'full'){
+        p.txns.push({ st: 'paid', date: '06/' + String(10 + p.seed % 15).padStart(2, '0') + '/2026',
+          label: 'Full payment', meta: METHODS[p.seed % 3] + ' · ' + txId(p.seed, 'f'), amount: p.fee });
+      } else if (p.plan === 'inst'){
+        var per = p.fee / 3;
+        for (var i = 0; i < 3; i++){
+          var st = i < p.parts ? 'paid' : (p.failed && i === p.parts ? 'failed' : 'scheduled');
+          p.txns.push({ st: st, date: INST_DATES[i], label: 'Installment ' + (i + 1) + ' of 3',
+            meta: st === 'scheduled' ? '' : METHODS[p.seed % 3] + ' · ' + txId(p.seed, String(i)), amount: per });
+        }
+      } else if (!p.waiting){
+        p.txns.push({ st: 'paid', date: '06/20/2026', label: 'Offline payment',
+          meta: 'Check, recorded by admin', amount: p.fee });
+      }
+      p.paid = p.txns.filter(function(x){ return x.st === 'paid'; })
+                     .reduce(function(n, x){ return n + x.amount; }, 0);
+    });
+  });
+}
+
+function status(p){
+  if (p.failed) return '<span class="ui-badge ui-badge--danger ui-badge--sm">Failed</span>';
+  if (p.plan === 'offline' && p.waiting) return '<span class="ui-badge ui-badge--warning ui-badge--sm">Waiting for payment</span>';
+  if (p.paid >= p.fee) return '<span class="ui-badge ui-badge--success ui-badge--sm">Paid</span>';
+  if (p.paid > 0) return '<span class="ui-badge ui-badge--info ui-badge--sm">In progress</span>';
+  return '<span class="ui-badge ui-badge--warning ui-badge--sm">Unpaid</span>';
+}
+
+function amtDue(bal){
+  return bal > 0 ? '<span class="amt-due">' + money(bal) + '</span>'
+                 : '<span class="amt-clear">$0</span>';
+}
+
+function payBar(pct){
+  var full = pct >= 100 ? ' pay-bar--full' : '';
+  return '<span class="pay-bar' + full + '"><span class="pay-bar__track">' +
+    '<span class="pay-bar__fill" data-pct="' + pct + '"></span></span>' +
+    '<span class="pay-bar__pct">' + pct + '%</span></span>';
+}
+
+var TXN_BADGES = {
+  paid: '<span class="ui-badge ui-badge--success ui-badge--sm">Paid</span>',
+  scheduled: '<span class="ui-badge ui-badge--info ui-badge--sm">Scheduled</span>',
+  failed: '<span class="ui-badge ui-badge--danger ui-badge--sm">Failed</span>',
+  refunded: '<span class="ui-badge ui-badge--warning ui-badge--sm">Refunded</span>'
+};
+
+function txnAction(st){
+  if (st === 'paid') return '<button class="ui-button ui-button--tertiary ui-button--sm" type="button">Refund</button>';
+  if (st === 'scheduled') return '<button class="ui-button ui-button--tertiary ui-button--sm" type="button">Edit</button>';
+  if (st === 'failed') return '<button class="ui-button ui-button--danger ui-button--sm" type="button">Retry charge</button>';
+  return '';
+}
+
+function txnPanel(p){
+  var bal = Math.max(0, p.fee - p.paid);
+  var lines = p.txns.map(function(x){
+    return '<div class="txn-line">' + TXN_BADGES[x.st] +
+      '<span class="txn-date">' + x.date + '</span>' +
+      '<span>' + x.label + '</span>' +
+      (x.meta ? '<span class="txn-meta">' + x.meta + '</span>' : '') +
+      '<span class="txn-amt">' + money(x.amount) + '</span>' +
+      txnAction(x.st) + '</div>';
+  }).join('');
+  if (!p.txns.length){
+    lines = '<div class="txn-line"><span class="txn-meta">No payments recorded yet. Waiting on an offline payment.</span></div>';
+  }
+  var applyLabel = p.plan === 'offline' ? 'Record offline payment' : 'Apply payment';
+  return '<tr hidden><td class="txn-cell" colspan="6"><div class="txn-panel">' +
+    '<div class="txn-head"><span class="txn-title">Transaction log, ' + p.n + '</span>' +
+    '<span class="txn-sum">Fee ' + money(p.fee) +
+    ' · Paid <span class="amt-collected">' + money(p.paid) + '</span>' +
+    ' · Balance ' + amtDue(bal) + '</span></div>' +
+    lines +
+    '<div class="txn-actions"><button class="ui-button ui-button--secondary ui-button--sm" type="button">' + applyLabel + '</button></div>' +
+    '</div></td></tr>';
+}
+
+function playerRow(p){
+  var bal = Math.max(0, p.fee - p.paid);
+  var offline = p.plan === 'offline' ? ' <span class="ui-badge ui-badge--danger ui-badge--sm">Offline</span>' : '';
+  return '<tr class="pay-row">' +
+    '<td class="ui-data-table__td"><span class="pay-row__caret">▸</span><strong>' + p.n + '</strong>' + offline + '</td>' +
+    '<td class="ui-data-table__td pay-row__plan">' + PLAN_LABELS[p.plan] + '</td>' +
+    '<td class="ui-data-table__td">' + status(p) + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right">' + money(p.fee) + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right"><span class="amt-collected">' + money(p.paid) + '</span></td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right">' + amtDue(bal) + '</td>' +
+    '</tr>' + txnPanel(p);
+}
+
+function teamTotals(t){
+  var gross = 0, paid = 0, offline = 0;
+  t.players.forEach(function(p){
+    gross += p.fee; paid += Math.min(p.paid, p.fee);
+    if (p.plan === 'offline') offline++;
+  });
+  return { gross: gross, paid: paid, offline: offline,
+    out: gross - paid, pct: gross ? Math.round(paid / gross * 100) : 0 };
+}
+
+function render(){
+  hydrate();
+
+  var players = 0, gross = 0, paid = 0;
+  TEAMS.forEach(function(t){
+    var tt = teamTotals(t);
+    players += t.players.length; gross += tt.gross; paid += tt.paid;
+  });
+  var out = gross - paid;
+  var pct = gross ? Math.round(paid / gross * 100) : 0;
+
+  document.getElementById('metric-cards').innerHTML =
+    '<div class="metric-card"><div class="metric-card__label">Players</div>' +
+      '<div class="metric-card__value">' + players + '</div>' +
+      '<div class="metric-card__note">across ' + TEAMS.length + ' teams</div></div>' +
+    '<div class="metric-card"><div class="metric-card__label">Gross fees</div>' +
+      '<div class="metric-card__value">' + money(gross) + '</div>' +
+      '<div class="metric-card__note">billed this season</div></div>' +
+    '<div class="metric-card"><div class="metric-card__label">Collected</div>' +
+      '<div class="metric-card__value metric-card__value--collected">' + money(paid) + '</div>' +
+      '<div class="metric-card__note">' + pct + '% of gross</div></div>' +
+    '<div class="metric-card"><div class="metric-card__label">Outstanding</div>' +
+      '<div class="metric-card__value metric-card__value--outstanding">' + money(out) + '</div>' +
+      '<div class="metric-card__note">still owed</div></div>';
+
+  document.getElementById('summary-body').innerHTML = TEAMS.map(function(t){
+    var tt = teamTotals(t);
+    return '<tr>' +
+      '<td class="ui-data-table__td"><a href="#team-' + t.id + '"><strong>' + t.age + ' ' + t.name + '</strong></a></td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--center">' + t.players.length + '</td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--center">' + tt.offline + '</td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--right">' + money(tt.gross) + '</td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--right"><span class="amt-collected">' + money(tt.paid) + '</span></td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--right">' + amtDue(tt.out) + '</td>' +
+      '<td class="ui-data-table__td ui-data-table__cell--center">' + payBar(tt.pct) + '</td>' +
+      '</tr>';
+  }).join('');
+
+  document.getElementById('summary-foot').innerHTML =
+    '<tr class="totals-row">' +
+    '<td class="ui-data-table__td">Total</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--center">' + players + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--center">' +
+      TEAMS.reduce(function(n, t){ return n + teamTotals(t).offline; }, 0) + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right">' + money(gross) + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right"><span class="amt-collected">' + money(paid) + '</span></td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--right">' + amtDue(out) + '</td>' +
+    '<td class="ui-data-table__td ui-data-table__cell--center">' + payBar(pct) + '</td>' +
+    '</tr>';
+
+  document.getElementById('team-sections').innerHTML = TEAMS.map(function(t){
+    var tt = teamTotals(t);
+    return '<section class="card ui-detail-section" id="team-' + t.id + '">' +
+      '<div class="ui-detail-section__header">' +
+        '<div class="ui-detail-section__copy">' +
+          '<p class="ui-detail-section__kicker">' + t.age + ' · ' + t.players.length + ' players' +
+            (tt.offline ? ' · ' + tt.offline + ' offline' : '') + '</p>' +
+          '<h2 class="ui-detail-section__title">' + t.name + '</h2>' +
+        '</div>' +
+        '<div class="ui-detail-section__actions">' +
+          '<p class="team-pay-summary">' + money(tt.gross) + ' gross · ' +
+            '<span class="amt-collected">' + money(tt.paid) + ' collected</span> · ' +
+            (tt.out > 0 ? '<span class="amt-due">' + money(tt.out) + ' outstanding</span>'
+                        : '<span class="amt-clear">paid in full</span>') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ui-detail-section__body">' +
+        '<div class="ui-data-table__scroll">' +
+        '<table class="ui-data-table ui-data-table--hover">' +
+          '<thead class="ui-data-table__head"><tr>' +
+            '<th scope="col" class="ui-data-table__th">Player</th>' +
+            '<th scope="col" class="ui-data-table__th">Plan</th>' +
+            '<th scope="col" class="ui-data-table__th">Status</th>' +
+            '<th scope="col" class="ui-data-table__th ui-data-table__cell--right">Fee</th>' +
+            '<th scope="col" class="ui-data-table__th ui-data-table__cell--right">Paid</th>' +
+            '<th scope="col" class="ui-data-table__th ui-data-table__cell--right">Outstanding</th>' +
+          '</tr></thead>' +
+          '<tbody class="ui-data-table__body">' +
+            t.players.map(playerRow).join('') +
+          '</tbody>' +
+        '</table></div>' +
+        '<p class="table-note">Click any player row to open their full transaction log, installments, retries, refunds, and manual payments.</p>' +
+      '</div>' +
+    '</section>';
+  }).join('');
+
+  /* Progress bar widths are data driven, so they are set here instead of in markup. */
+  document.querySelectorAll('.pay-bar__fill').forEach(function(el){
+    el.style.width = Math.min(100, Number(el.getAttribute('data-pct'))) + '%';
+  });
+}
+
+document.addEventListener('click', function(e){
+  var row = e.target.closest('.pay-row');
+  if (!row || e.target.closest('button, a')) return;
+  var panel = row.nextElementSibling;
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  row.querySelector('.pay-row__caret').textContent = panel.hidden ? '▸' : '▾';
+});
+
+render();
+</script>
+
+</body>
+</html>

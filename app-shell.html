@@ -255,9 +255,19 @@ items.forEach(item => item.addEventListener('click', () => select(item)));
 // Deep link: app-shell.html?open=teams or ?open=admin starts on that section.
 // The demo pages redirect themselves here when opened bare, so the left menu
 // is always present on desktop and phone.
+// SUBPAGES: pages that live under a sidebar section without their own menu
+// item. The parent item is highlighted, the sub-page loads in the frame.
+// (Empty right now - the season-payments prototype that used this was
+// retired once its format was built into teams.html. The mechanism stays
+// for the next sub-page.)
+const SUBPAGES = {};
 const openParam = new URLSearchParams(location.search).get('open');
-const startItem = openParam ? document.querySelector('.sb-item[data-src="' + openParam + '.html"]') : null;
+const parentKey = (openParam && SUBPAGES[openParam]) ? SUBPAGES[openParam] : openParam;
+const startItem = parentKey ? document.querySelector('.sb-item[data-src="' + parentKey + '.html"]') : null;
 select(startItem || document.querySelector('[data-section="Team Management"]'));
+if (openParam && SUBPAGES[openParam] && startItem){
+  frame.setAttribute('src', openParam + '.html' + passQuery);
+}
 </script>
 </body>
 </html>
