@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Management - CBU app piece</title>
+
+<!--
+  This links the real athengine stylesheet. Every class you use from
+  CHEATSHEET.md renders exactly as it does in the product.
+
+  Use the cheatsheet's components where they exist. If you need something it
+  does not have, build it: put the CSS in the data-new-components block below
+  and comment the component at its first use in the body.
+-->
+<link rel="stylesheet" href="https://cbu.athengine.com/proto.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page scaffolding. Leave this alone. */
+  :root {
+    --font-display-loaded: "Barlow Condensed";
+    --font-body-loaded: "Inter";
+  }
+  .proto-page { padding: 32px 24px 96px; }
+  .proto-page > * + * { margin-top: 24px; }
+</style>
+
+<style data-new-components>
+  /* proto-guide: the prototype's own "which screen am I looking at" bar. Scaffolding
+     for this mockup only, not a product component. */
+  .proto-guide { display: grid; gap: 10px; color: var(--text-on-dark, var(--white)); }
+  .proto-guide p { margin: 0; }
+  .proto-guide__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* hidden: the app's cards set their own display, so the hidden attribute has to win
+     for a card that is closed. Scaffolding for this mockup's show and hide. */
+  [hidden] { display: none !important; }
+
+  /* screen: one screen of the prototype. Only the picked one shows. */
+  .screen { display: grid; gap: 24px; min-width: 0; }
+  .screen > * { min-width: 0; }
+
+  /* inline-confirm: an "are you sure" that opens in place, under the button that asked.
+     The app has ConfirmAction for this; the mockup needs a static stand-in. */
+  .inline-confirm {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .inline-confirm p { margin: 0; }
+  .inline-confirm__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* button-row: a wrapping row of buttons under a form or a card. */
+  .button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* invoice-lines: the line items of an invoice being written. One row per charge:
+     what it is for, how much, and a way to take the row out. Stacks on a phone. */
+  .invoice-lines { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .invoice-lines__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 160px) auto;
+    gap: 12px;
+    align-items: end;
+  }
+  .invoice-lines__total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-strong);
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  @media (max-width: 640px) {
+    .invoice-lines__row { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* invoice-doc: the invoice itself, as a document. Who it is from, who it is billed
+     to, each line, the total and its standing. Used in the review step, on the invoice's
+     own page in the admin, and as what the family opens. */
+  .invoice-doc {
+    display: grid;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--white);
+    color: var(--text);
+  }
+  .invoice-doc__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .invoice-doc__from {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .invoice-doc__meta { margin: 0; color: var(--muted); }
+  .invoice-doc__parties {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 0;
+  }
+  .invoice-doc__parties dt {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .invoice-doc__parties dd { margin: 2px 0 0; }
+  .invoice-doc__lines { width: 100%; border-collapse: collapse; }
+  .invoice-doc__lines th,
+  .invoice-doc__lines td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .invoice-doc__lines th {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .invoice-doc__lines .invoice-doc__amount { text-align: right; white-space: nowrap; }
+  .invoice-doc__lines tfoot td {
+    border-bottom: 0;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .invoice-doc__note { margin: 0; color: var(--muted); }
+
+  /* invoice-timeline: what has happened to one invoice, oldest first. */
+  .invoice-timeline { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .invoice-timeline li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .invoice-timeline time { color: var(--muted); }
+
+  /* email-preview: the email the family receives, shown inside the app so the director
+     can see it before it goes. A header (from, to, subject) over the message. */
+  .email-preview {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--white);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .email-preview__head {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .email-preview__head div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .email-preview__head dt { color: var(--muted); }
+  .email-preview__head dd { margin: 0; font-weight: 600; }
+  .email-preview__body { display: grid; gap: 14px; padding: 20px 18px; }
+  .email-preview__body p { margin: 0; }
+
+  /* family-column: the family's side is a phone-first page, so the mockup holds it to a
+     phone-wide column on a desktop. The container sets the width, not the text. */
+  .family-column { display: grid; gap: 24px; width: min(100%, 460px); margin-inline: auto; }
+
+  /* card-placeholder: where Stripe's own secure card form goes. Never real inputs. */
+  .card-placeholder {
+    padding: 22px 16px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-card);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* pay-progress: "received so far" as a bar, the same read as the Financials payment
+     bar, built on a native progress element so no width is set inline. */
+  .pay-progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    accent-color: var(--gold);
+    background: var(--line);
+  }
+  .pay-cell { display: grid; gap: 4px; min-width: 120px; }
+
+  /* muted-line: one quiet supporting line under a value in a table cell. */
+  .muted-line { display: block; color: var(--muted); font-size: 0.86rem; }
+
+  /* card-heading: a title and one quiet line at the top of a list card. */
+  .card-heading { display: grid; gap: 2px; }
+  .card-heading h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-heading p { margin: 0; color: var(--muted); }
+
+  /* people-picker: pick several people for one batch of invoices. A count, two quick
+     buttons, and a checklist that scrolls inside itself so twenty names do not push the
+     rest of the form off the screen. */
+  .people-picker { display: grid; gap: 10px; }
+  .people-picker__bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .people-picker__count { margin: 0; font-weight: 600; }
+  .people-picker__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px 16px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+  }
+
+  /* status-stack: a progress read and a badge stacked in one table cell. */
+  .status-stack { display: grid; gap: 6px; justify-items: start; }
+</style>
+</head>
+<body>
+
+<main class="proto-page theme-page-dark">
+
+  <!-- NEW COMPONENT: proto-guide
+       The prototype's own screen switcher. Not part of the product: it only lets
+       one file show the four screens of the invoice system. The chips reuse the
+       app's reg-signups-filter classes. -->
+  <div class="proto-guide">
+    <p><strong>Invoice Management, four screens.</strong> Tap a screen. Buttons inside each one work, with made-up families and prices. In the app this is its own item in the left menu, under Registration Management.</p>
+    <nav class="reg-signups-filter proto-guide__tabs" aria-label="Prototype screens">
+      <button class="reg-signups-filter-link is-active" type="button" data-screen="list">1. Invoice Management</button>
+      <button class="reg-signups-filter-link" type="button" data-screen="new">2. New Invoice</button>
+      <button class="reg-signups-filter-link" type="button" data-screen="ticket">3. From A Ticket Change</button>
+      <button class="reg-signups-filter-link" type="button" data-screen="family">4. What The Family Gets</button>
+    </nav>
+    <!-- Prototype only: the same page as two different people see it. -->
+    <div class="reg-signups-filter proto-guide__tabs" role="group" aria-label="Who is looking at the page">
+      <button class="reg-signups-filter-link is-active" type="button" data-viewer="org" aria-pressed="true">See It As The Host Organization</button>
+      <button class="reg-signups-filter-link" type="button" data-viewer="affiliate" aria-pressed="false">See It As A CBU Tampa Director</button>
+    </div>
+  </div>
+
+  <p class="status-message status-success" id="banner" role="status" hidden></p>
+
+  <!-- ============================ SCREEN 1: THE LIST ============================ -->
+  <!-- NEW COMPONENT: screen
+       One screen of this prototype. Scaffolding, not a product component. -->
+  <div class="screen" id="screen-list">
+
+    <!-- The app's own page header (PageHeader), on the navy ground. -->
+    <header class="ui-page-header">
+      <div class="portal-page-hero-copy">
+        <div class="portal-page-heading">
+          <div class="portal-page-heading-copy">
+            <p class="portal-page-eyebrow">Financial</p>
+            <h1>Invoice Management</h1>
+            <span class="portal-page-title-rule" aria-hidden="true"></span>
+          </div>
+        </div>
+        <p class="portal-page-title-sub">Bill one family or a whole group for anything outside a registration, and see what is still unpaid.</p>
+      </div>
+      <div class="ui-page-header__actions">
+        <button class="ui-button ui-button--primary" type="button" data-goto="new">New Invoice</button>
+      </div>
+    </header>
+
+      <div class="reg-signups-stats">
+        <div class="ui-stat-tile ui-stat-tile--neutral">
+          <span class="ui-stat-tile__label">Unpaid</span>
+          <span class="ui-stat-tile__value" id="tile-unpaid">$0.00</span>
+          <span class="ui-stat-tile__delta" id="tile-unpaid-count">0 invoices sent and waiting</span>
+        </div>
+        <div class="ui-stat-tile ui-stat-tile--alert">
+          <span class="ui-stat-tile__label">Past due</span>
+          <span class="ui-stat-tile__value" id="tile-overdue">$0.00</span>
+          <span class="ui-stat-tile__delta" id="tile-overdue-count">0 invoices past their due date</span>
+        </div>
+        <div class="ui-stat-tile ui-stat-tile--success">
+          <span class="ui-stat-tile__label">Paid this month</span>
+          <span class="ui-stat-tile__value" id="tile-paid">$0.00</span>
+          <span class="ui-stat-tile__delta">paid by card through the app</span>
+        </div>
+      </div>
+
+    <!-- Host organization only: one line per affiliate, so the org starts from totals
+         and opens one affiliate's invoices instead of reading every invoice at once. -->
+    <section class="ui-card ui-card--pad-compact card team-admin-list-card grid" id="affiliate-card">
+      <!-- NEW COMPONENT: card-heading
+           A title and one quiet line at the top of a list card. -->
+      <div class="card-heading">
+        <h2>By Affiliate</h2>
+        <p>Press Show to see one affiliate's invoices below.</p>
+      </div>
+      <table class="ui-data-table ui-data-table--zebra ui-data-table--hover ui-data-table--stacked">
+        <caption class="ui-data-table__caption">Invoice totals by affiliate</caption>
+        <thead class="ui-data-table__head">
+          <tr>
+            <th scope="col" class="ui-data-table__th">Affiliate</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Unpaid</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Past due</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Paid this month</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Show</th>
+          </tr>
+        </thead>
+        <tbody class="ui-data-table__body" id="affiliate-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="ui-card ui-card--pad-compact card team-admin-list-card grid" id="list-card">
+      <div class="ui-filter-bar reg-financials-search" role="search" aria-label="Filter invoices">
+        <label class="ui-field">
+          <span class="ui-field__label">Search by player, parent or what it is for</span>
+          <input class="ui-input" id="filter-text" type="search" placeholder="e.g. Hartwell or jersey">
+        </label>
+        <label class="ui-field">
+          <span class="ui-field__label">Status</span>
+          <select class="ui-select" id="filter-status">
+            <option value="open">Still open (draft, sent, past due)</option>
+            <option value="">Everything, paid and void too</option>
+            <option value="draft">Draft</option>
+            <option value="sent">Sent</option>
+            <option value="overdue">Past due</option>
+            <option value="paid">Paid</option>
+            <option value="outside">Paid outside the app</option>
+            <option value="void">Void</option>
+          </select>
+        </label>
+        <label class="ui-field">
+          <span class="ui-field__label">Kind</span>
+          <select class="ui-select" id="filter-kind">
+            <option value="">Single invoices and batches</option>
+            <option value="single">Single invoices</option>
+            <option value="batch">Batches</option>
+          </select>
+        </label>
+        <label class="ui-field" id="filter-affiliate-field">
+          <span class="ui-field__label">Affiliate</span>
+          <select class="ui-select" id="filter-affiliate">
+            <option value="">All affiliates</option>
+            <option>CBU Summer</option>
+            <option>CBU Jacksonville</option>
+            <option>CBU Savannah</option>
+            <option>CBU Tampa</option>
+          </select>
+        </label>
+      </div>
+
+      <table class="ui-data-table ui-data-table--zebra ui-data-table--hover ui-data-table--stacked">
+        <caption class="ui-data-table__caption">Invoices</caption>
+        <thead class="ui-data-table__head">
+          <tr>
+            <th scope="col" class="ui-data-table__th">Invoice</th>
+            <th scope="col" class="ui-data-table__th">Bill to</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Amount</th>
+            <th scope="col" class="ui-data-table__th">Due</th>
+            <th scope="col" class="ui-data-table__th">Status</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Open</th>
+          </tr>
+        </thead>
+        <tbody class="ui-data-table__body" id="invoice-rows"></tbody>
+      </table>
+      <p class="ui-count-badge" id="invoice-count"></p>
+      <!-- A search never reads as "not found" because the invoice is already paid: the
+           list says how many more match outside Still open, and one press shows them. -->
+      <div class="button-row" id="invoice-more" hidden>
+        <span id="invoice-more-text"></span>
+        <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="invoice-more-show">Show Them</button>
+      </div>
+    </section>
+
+    <!-- One batch, opened under the list: everyone it was sent to and who has paid. -->
+    <section class="ui-card ui-card--pad-default ui-detail-section" id="batch-detail" hidden>
+      <div class="ui-detail-section__header">
+        <div class="ui-detail-section__copy">
+          <p class="ui-detail-section__kicker">Batch</p>
+          <h2 class="ui-detail-section__title" id="batch-title">Batch</h2>
+        </div>
+        <div class="ui-detail-section__actions">
+          <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="batch-close">Close</button>
+        </div>
+      </div>
+      <div class="ui-detail-section__body grid">
+        <p id="batch-lead"></p>
+        <div class="pay-cell">
+          <span id="batch-paid-line"></span>
+          <progress class="pay-progress" id="batch-progress" max="1" value="0"></progress>
+        </div>
+        <table class="ui-data-table ui-data-table--zebra ui-data-table--hover ui-data-table--stacked">
+          <caption class="ui-data-table__caption">Invoices in this batch</caption>
+          <thead class="ui-data-table__head">
+            <tr>
+              <th scope="col" class="ui-data-table__th">Player</th>
+              <th scope="col" class="ui-data-table__th">Invoice</th>
+              <th scope="col" class="ui-data-table__th">Status</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Open</th>
+            </tr>
+          </thead>
+          <tbody class="ui-data-table__body" id="batch-rows"></tbody>
+        </table>
+        <div class="button-row" id="batch-actions"></div>
+        <div class="inline-confirm" id="batch-confirm" hidden>
+          <p id="batch-confirm-text"></p>
+          <div class="inline-confirm__actions">
+            <button class="ui-button ui-button--primary ui-button--sm" type="button" id="batch-confirm-yes">Yes</button>
+            <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="batch-confirm-no">Cancel</button>
+          </div>
+        </div>
+        <!-- Add people to a batch that is already out (Addison, 2026-11-20: "someone can
+             be added, that would be a good feature"). They get the same invoice as
+             everyone else in it. Opens in place, like the confirm above. -->
+        <div class="inline-confirm" id="batch-add" hidden>
+          <p id="batch-add-text"></p>
+          <div class="people-picker">
+            <p class="people-picker__count" id="batch-add-count">0 people picked</p>
+            <div class="people-picker__list" id="batch-add-people"></div>
+          </div>
+          <label class="ui-field">
+            <span class="ui-field__label">Due date for the people you add</span>
+            <input class="ui-input" id="batch-add-due" type="date">
+            <span class="ui-field__hint" id="batch-add-due-hint"></span>
+          </label>
+          <p class="status-message status-error" id="batch-add-error" role="alert" hidden></p>
+          <div class="inline-confirm__actions">
+            <button class="ui-button ui-button--primary ui-button--sm" type="button" id="batch-add-yes">Add And Send</button>
+            <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="batch-add-no">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- One invoice, opened under the list. In the app this is its own card above the
+         table, the way Edit and Refund open on Financials. -->
+    <section class="ui-card ui-card--pad-default ui-detail-section" id="invoice-detail" hidden>
+      <div class="ui-detail-section__header">
+        <div class="ui-detail-section__copy">
+          <p class="ui-detail-section__kicker" id="detail-kicker">Invoice</p>
+          <h2 class="ui-detail-section__title" id="detail-title">Invoice</h2>
+        </div>
+        <div class="ui-detail-section__actions">
+          <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="detail-close">Close</button>
+        </div>
+      </div>
+      <div class="ui-detail-section__body grid">
+        <div id="detail-doc"></div>
+
+        <!-- NEW COMPONENT: invoice-timeline
+             What has happened to one invoice, oldest first: created, sent, opened,
+             paid. Nothing in the cheatsheet lists dated events. -->
+        <ol class="invoice-timeline" id="detail-timeline"></ol>
+
+        <!-- NEW COMPONENT: button-row
+             A wrapping row of buttons under a card or a form. -->
+        <div class="button-row" id="detail-actions"></div>
+
+        <!-- NEW COMPONENT: inline-confirm
+             An "are you sure" that opens in place under the button that asked, with
+             the consequence in words and the two answers. Stands in for the app's
+             ConfirmAction. Never a browser dialog. -->
+        <div class="inline-confirm" id="detail-confirm" hidden>
+          <p id="detail-confirm-text"></p>
+          <div class="inline-confirm__actions">
+            <button class="ui-button ui-button--primary ui-button--sm" type="button" id="detail-confirm-yes">Yes</button>
+            <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="detail-confirm-no">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================ SCREEN 2: NEW INVOICE ============================ -->
+  <div class="screen" id="screen-new" hidden>
+
+    <section class="ui-card ui-card--pad-default ui-detail-section" id="new-form-card">
+      <div class="ui-detail-section__header">
+        <div class="ui-detail-section__copy">
+          <p class="ui-detail-section__kicker">Invoice Management</p>
+          <h1 class="ui-detail-section__title">New Invoice</h1>
+        </div>
+      </div>
+      <form class="ui-detail-section__body grid" id="new-form" novalidate>
+        <fieldset class="ui-fieldset">
+          <legend class="ui-fieldset__legend">Who is it for</legend>
+          <!-- One invoice to one family, or the same invoice to many (a batch). The chips
+               are the app's own filter chips, the ones Comms uses for Send to. -->
+          <div class="reg-signups-filter" role="group" aria-label="One person or several people">
+            <button class="reg-signups-filter-link is-active" type="button" data-mode="one" aria-pressed="true">One Person</button>
+            <button class="reg-signups-filter-link" type="button" data-mode="many" aria-pressed="false">Several People (A Batch)</button>
+          </div>
+
+          <div class="grid" id="new-one">
+            <label class="ui-field">
+              <span class="ui-field__label">Player<span class="ui-field__required">*</span></span>
+              <select class="ui-select" id="new-player">
+                <option value="">Pick a player</option>
+                <option value="Gus Marchetti|Lena Marchetti|lena.marchetti@example.com|CBU Tampa">Gus Marchetti (CBU Tampa)</option>
+                <option value="Cole Navarro|Marco Navarro|marco.navarro@example.com|CBU Tampa">Cole Navarro (CBU Tampa)</option>
+                <option value="Rhett Okafor|Chidi Okafor|chidi.okafor@example.com|CBU Jacksonville">Rhett Okafor (CBU Jacksonville)</option>
+                <option value="other">Someone not in the system</option>
+              </select>
+              <span class="ui-field__hint">The invoice goes to the parent on the player's record.</span>
+            </label>
+            <div class="grid grid-2" id="new-other" hidden>
+              <label class="ui-field">
+                <span class="ui-field__label">Their name<span class="ui-field__required">*</span></span>
+                <input class="ui-input" id="new-other-name" type="text" autocomplete="off">
+              </label>
+              <label class="ui-field">
+                <span class="ui-field__label">Their email<span class="ui-field__required">*</span></span>
+                <input class="ui-input" id="new-other-email" type="email" autocomplete="off">
+              </label>
+            </div>
+          </div>
+
+          <div class="grid" id="new-many" hidden>
+            <div class="grid grid-2">
+              <label class="ui-field">
+                <span class="ui-field__label">Start from</span>
+                <select class="ui-select" id="new-source">
+                  <option value="">Pick people by hand</option>
+                  <option value="team">A team: 12U Navy (12 players)</option>
+                  <option value="registration">A registration: Fall Tryout 2026, completed (8 players)</option>
+                  <option value="all">Every CBU Tampa player (24 players)</option>
+                </select>
+                <span class="ui-field__hint">Starting from a team or a registration ticks its players. You can still untick anyone.</span>
+              </label>
+              <label class="ui-field">
+                <span class="ui-field__label">Batch name</span>
+                <input class="ui-input" id="new-batch-name" type="text" autocomplete="off" placeholder="e.g. Winter Classic tournament fee">
+                <span class="ui-field__hint">How the batch reads on your list. Families do not see it. Leave it empty to use the first line below.</span>
+              </label>
+            </div>
+            <!-- NEW COMPONENT: people-picker
+                 Pick several people for one batch of invoices: a count, Select All and
+                 Clear, and a checklist that scrolls inside itself. Nothing in the
+                 cheatsheet picks many people at once. -->
+            <div class="people-picker">
+              <div class="people-picker__bar">
+                <p class="people-picker__count" id="new-picked-count">0 people picked</p>
+                <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="new-pick-all">Select All</button>
+                <button class="ui-button ui-button--tertiary ui-button--sm" type="button" id="new-pick-none">Clear</button>
+              </div>
+              <div class="people-picker__list" id="new-people"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <label class="ui-field">
+              <span class="ui-field__label">Paid to<span class="ui-field__required">*</span></span>
+              <select class="ui-select" id="new-affiliate">
+                <option>CBU Tampa</option>
+                <option>CBU Jacksonville</option>
+                <option>CBU Savannah</option>
+                <option>CBU Summer</option>
+              </select>
+              <span class="ui-field__hint" id="new-affiliate-hint">The affiliate whose bank account receives this money.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="ui-fieldset">
+          <legend class="ui-fieldset__legend" id="new-lines-legend">What it is for</legend>
+          <!-- NEW COMPONENT: invoice-lines
+               The charges on an invoice being written. One row per charge: what it
+               is for, how much, and a way to remove the row, with a running total
+               under them. Stacks to one column on a phone. -->
+          <ol class="invoice-lines" id="new-lines"></ol>
+          <div class="button-row">
+            <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="new-add-line">Add A Line</button>
+          </div>
+          <p class="invoice-lines__total"><span id="new-total-label">Total</span><span id="new-total">$0.00</span></p>
+          <p class="invoice-lines__total" id="new-batch-total-row" hidden><span id="new-batch-total-label">0 people</span><span id="new-batch-total">$0.00</span></p>
+        </fieldset>
+
+        <div class="grid grid-2">
+          <label class="ui-field">
+            <span class="ui-field__label">Due date</span>
+            <input class="ui-input" id="new-due" type="date" value="2026-12-04">
+            <span class="ui-field__hint">After this date the invoice reads Past due. Leave it empty for no due date.</span>
+          </label>
+          <label class="ui-field">
+            <span class="ui-field__label">Show it on a registration</span>
+            <select class="ui-select" id="new-registration">
+              <option value="">Not tied to a registration</option>
+              <option>Fall Tryout 2026</option>
+              <option>Tampa Fall 2026 Season</option>
+            </select>
+            <span class="ui-field__hint">Tied to a registration, it also shows as owed on that registration's Financials.</span>
+          </label>
+        </div>
+
+        <label class="ui-field">
+          <span class="ui-field__label">Note to the family</span>
+          <textarea class="ui-textarea" id="new-note" rows="3" placeholder="Shown on the invoice and in the email."></textarea>
+        </label>
+
+        <p class="status-message status-error" id="new-error" role="alert" hidden></p>
+
+        <div class="button-row">
+          <button class="ui-button ui-button--primary" type="submit" id="new-review">Review Invoice</button>
+          <button class="ui-button ui-button--secondary" type="button" id="new-save-draft">Save As Draft</button>
+          <button class="ui-button ui-button--tertiary" type="button" data-goto="list">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- The review step: the invoice exactly as the family will see it, before it goes. -->
+    <section class="ui-card ui-card--pad-default ui-detail-section" id="new-review-card" hidden>
+      <div class="ui-detail-section__header">
+        <div class="ui-detail-section__copy">
+          <p class="ui-detail-section__kicker">Review</p>
+          <h2 class="ui-detail-section__title" id="new-review-title">Send this invoice?</h2>
+        </div>
+      </div>
+      <div class="ui-detail-section__body grid">
+        <p id="new-review-lead"></p>
+        <div id="new-review-doc"></div>
+        <p class="ui-field__hint" id="new-review-people" hidden></p>
+        <div class="button-row">
+          <button class="ui-button ui-button--primary" type="button" id="new-send">Send Invoice</button>
+          <button class="ui-button ui-button--secondary" type="button" id="new-back">Back To Edit</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ====================== SCREEN 3: FROM A TICKET CHANGE ====================== -->
+  <div class="screen" id="screen-ticket" hidden>
+
+    <section class="ui-card ui-card--pad-default grid" id="ticket-confirm-card">
+      <header class="ui-card__header">Change Micah Hartwell's ticket?</header>
+      <p>Nothing changes until you confirm.</p>
+      <dl class="ui-description-list ui-description-list--split">
+        <div class="ui-description-list__amount">
+          <dt>Ticket now<span class="ui-description-list__detail">2029 Teams · Pitcher Only</span></dt>
+          <dd>$125.00</dd>
+        </div>
+        <div class="ui-description-list__amount">
+          <dt>New ticket<span class="ui-description-list__detail">2029 Teams · Position Player &amp; Pitcher</span></dt>
+          <dd>$175.00</dd>
+        </div>
+        <div class="ui-description-list__amount">
+          <dt>They paid<span class="ui-description-list__detail">Everything on their payment, fees included</span></dt>
+          <dd>$131.00</dd>
+        </div>
+      </dl>
+      <p class="status-message status-warning" role="alert">The new ticket costs $50.00 more. That $50.00 shows as owed on Financials until the family pays it.</p>
+
+      <!-- The new piece: the app notices the difference and offers to bill it. -->
+      <fieldset class="ui-fieldset">
+        <legend class="ui-fieldset__legend">Send an invoice for the difference</legend>
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" id="ticket-send" type="checkbox" checked>
+          <span class="ui-checkbox__label">Email Dana Hartwell an invoice for $50.00 now, to pay by card online</span>
+        </label>
+        <p class="ui-field__hint" id="ticket-send-hint">It goes to dana.hartwell@example.com and is paid to CBU Tampa. Leave this off to collect it yourself.</p>
+      </fieldset>
+
+      <div class="button-row">
+        <button class="ui-button ui-button--primary" type="button" id="ticket-yes">Yes, Change Ticket And Send Invoice</button>
+        <button class="ui-button ui-button--secondary" type="button" data-goto="list">Keep Their Ticket</button>
+      </div>
+    </section>
+
+    <!-- What Financials shows afterwards. -->
+    <section class="ui-card ui-card--pad-default grid" id="ticket-result-card" hidden>
+      <header class="ui-card__header">Financials, after the change</header>
+      <p id="ticket-result-lead"></p>
+      <table class="ui-data-table ui-data-table--zebra ui-data-table--stacked">
+        <caption class="ui-data-table__caption">Fall Tryout 2026 financials</caption>
+        <thead class="ui-data-table__head">
+          <tr>
+            <th scope="col" class="ui-data-table__th">Player</th>
+            <th scope="col" class="ui-data-table__th">Ticket</th>
+            <th scope="col" class="ui-data-table__th">Payment</th>
+            <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Owed</th>
+            <th scope="col" class="ui-data-table__th">Status</th>
+          </tr>
+        </thead>
+        <tbody class="ui-data-table__body">
+          <tr class="ui-data-table__row">
+            <td class="ui-data-table__td ui-data-table__td--lead"><strong>Micah Hartwell</strong></td>
+            <td class="ui-data-table__td" data-label="Ticket">2029 Teams<span class="muted-line">Position Player &amp; Pitcher</span></td>
+            <td class="ui-data-table__td" data-label="Payment">
+              <!-- NEW COMPONENT: pay-progress
+                   Received so far as a bar, the same read as the Financials payment
+                   bar. A native progress element, so no width is set inline. -->
+              <div class="pay-cell">
+                <span><strong id="ticket-received">$131.00</strong> of $181.00</span>
+                <progress class="pay-progress" id="ticket-progress" max="181" value="131">$131.00 of $181.00</progress>
+              </div>
+            </td>
+            <td class="ui-data-table__td ui-data-table__cell--right" data-label="Owed"><strong id="ticket-owed">$50.00</strong></td>
+            <td class="ui-data-table__td" data-label="Status">
+              <span class="ui-badge ui-badge--warning ui-badge--sm" id="ticket-status">Balance due</span>
+              <span class="muted-line" id="ticket-status-line">Invoice sent Nov 20</span>
+            </td>
+          </tr>
+          <tr class="ui-data-table__row">
+            <td class="ui-data-table__td ui-data-table__td--lead"><strong>Cole Navarro</strong></td>
+            <td class="ui-data-table__td" data-label="Ticket">2029 Teams<span class="muted-line">Position Player</span></td>
+            <td class="ui-data-table__td" data-label="Payment">
+              <div class="pay-cell">
+                <span><strong>$156.00</strong> of $156.00</span>
+                <progress class="pay-progress" max="156" value="156">Paid in full</progress>
+              </div>
+            </td>
+            <td class="ui-data-table__td ui-data-table__cell--right" data-label="Owed">$0.00</td>
+            <td class="ui-data-table__td" data-label="Status"><span class="ui-badge ui-badge--success ui-badge--sm">Paid</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="button-row">
+        <button class="ui-button ui-button--secondary" type="button" data-goto="family">See What The Family Gets</button>
+        <button class="ui-button ui-button--tertiary" type="button" data-goto="list">Open Invoice Management</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ====================== SCREEN 4: WHAT THE FAMILY GETS ====================== -->
+  <div class="screen" id="screen-family" hidden>
+    <!-- NEW COMPONENT: family-column
+         The family's side is a phone-first page, so the mockup holds it to a
+         phone-wide column on a desktop. -->
+    <div class="family-column">
+
+      <!-- NEW COMPONENT: email-preview
+           The email as the family receives it: who it is from, the subject, the
+           message and the one button. Nothing in the cheatsheet shows an email. -->
+      <article class="email-preview" id="family-email">
+        <dl class="email-preview__head">
+          <div><dt>From</dt><dd>CBU Tampa</dd></div>
+          <div><dt>To</dt><dd>dana.hartwell@example.com</dd></div>
+          <div><dt>Subject</dt><dd>Invoice from CBU Tampa: $50.00 for Micah Hartwell</dd></div>
+        </dl>
+        <div class="email-preview__body">
+          <p>Hi Dana,</p>
+          <p>CBU Tampa sent you an invoice for <strong>$50.00</strong> for Micah Hartwell.</p>
+          <p>Ticket change, Fall Tryout 2026: Pitcher Only to Position Player &amp; Pitcher.</p>
+          <p>Due Nov 27, 2026.</p>
+          <div class="button-row">
+            <button class="ui-button ui-button--primary" type="button" id="family-open">View And Pay Invoice</button>
+          </div>
+          <p class="invoice-doc__note">Questions about this invoice? Reply to this email and it goes to CBU Tampa.</p>
+        </div>
+      </article>
+
+      <section class="ui-card ui-card--pad-default grid" id="family-pay">
+        <!-- NEW COMPONENT: invoice-doc
+             The invoice as a document: who it is from, who it is billed to, each
+             line, the total and its standing. The same component is the review step
+             and the invoice's own page in the admin. -->
+        <div id="family-doc"></div>
+
+        <div class="grid" id="family-unpaid">
+          <!-- NEW COMPONENT: card-placeholder
+               Where the payment provider's own secure card form goes. Never real
+               card inputs in a mockup. -->
+          <p class="card-placeholder">The secure card form goes here.</p>
+          <p class="ui-field__hint">Card fees follow the same rule as registration checkout.</p>
+          <div class="button-row">
+            <button class="ui-button ui-button--primary" type="button" id="family-pay-button">Pay $50.00</button>
+          </div>
+        </div>
+
+        <div class="grid" id="family-paid" hidden>
+          <p class="status-message status-success" role="status">Paid. Thank you. A receipt is on its way to dana.hartwell@example.com.</p>
+          <p class="ui-field__hint">This invoice also shows as paid under Billing in your family portal.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var TODAY = '2026-11-20';
+  var money = function (cents) {
+    return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var day = function (iso) {
+    if (!iso) return 'No due date';
+    var parts = iso.split('-');
+    return MONTHS[Number(parts[1]) - 1] + ' ' + Number(parts[2]) + ', ' + parts[0];
+  };
+  var el = function (id) { return document.getElementById(id); };
+  var make = function (tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  var STATUS = {
+    draft: { label: 'Draft', tone: 'neutral' },
+    sent: { label: 'Sent', tone: 'info' },
+    overdue: { label: 'Past due', tone: 'danger' },
+    paid: { label: 'Paid', tone: 'success' },
+    outside: { label: 'Paid outside the app', tone: 'success' },
+    void: { label: 'Void', tone: 'neutral' }
+  };
+  // Named outright so each badge class is a real, searchable class name.
+  var BADGE = {
+    neutral: 'ui-badge ui-badge--neutral ui-badge--sm',
+    info: 'ui-badge ui-badge--info ui-badge--sm',
+    danger: 'ui-badge ui-badge--danger ui-badge--sm',
+    success: 'ui-badge ui-badge--success ui-badge--sm'
+  };
+
+  var invoices = [
+    { id: 'INV-1006', player: 'Cole Navarro', parent: 'Marco Navarro', email: 'marco.navarro@example.com', affiliate: 'CBU Tampa', registration: '', lines: [{ what: 'Tournament fee, Winter Classic', cents: 12500 }], due: '2026-11-19', status: 'sent', note: '', events: [['Created by Addison M.', 'Nov 12, 2026'], ['Emailed to marco.navarro@example.com', 'Nov 12, 2026'], ['Opened by the family', 'Nov 13, 2026']] },
+    { id: 'INV-1005', player: 'Rhett Okafor', parent: 'Chidi Okafor', email: 'chidi.okafor@example.com', affiliate: 'CBU Jacksonville', registration: '', lines: [{ what: 'Replacement game jersey', cents: 4500 }], due: '2026-11-15', status: 'paid', note: '', events: [['Created by Addison M.', 'Nov 8, 2026'], ['Emailed to chidi.okafor@example.com', 'Nov 8, 2026'], ['Paid by card', 'Nov 10, 2026']] },
+    { id: 'INV-1004', player: 'Eli Whitfield', parent: 'Kate Whitfield', email: 'kate.whitfield@example.com', affiliate: 'CBU Savannah', registration: '', lines: [{ what: 'Winter workouts, 8 sessions', cents: 20000 }], due: '2026-11-14', status: 'outside', note: '', events: [['Created by Addison M.', 'Nov 5, 2026'], ['Emailed to kate.whitfield@example.com', 'Nov 5, 2026'], ['Marked paid outside the app (check) by Addison M.', 'Nov 8, 2026']] },
+    { id: 'INV-1003', player: 'Beau Castellano', parent: 'Rita Castellano', email: 'rita.castellano@example.com', affiliate: 'CBU Tampa', registration: '', lines: [{ what: 'Team hotel block deposit', cents: 15000 }], due: '2026-11-10', status: 'void', note: '', events: [['Created by Addison M.', 'Nov 2, 2026'], ['Emailed to rita.castellano@example.com', 'Nov 2, 2026'], ['Voided by Addison M.', 'Nov 4, 2026']] },
+    { id: 'INV-1002', player: 'Gus Marchetti', parent: 'Lena Marchetti', email: 'lena.marchetti@example.com', affiliate: 'CBU Tampa', registration: 'Tampa Fall 2026 Season', lines: [{ what: 'Spring uniform package', cents: 18000 }], due: '2026-12-01', status: 'draft', note: '', events: [['Created by Addison M.', 'Nov 18, 2026']] }
+  ];
+  var nextNumber = 1007;
+  var ticketInvoiceId = null;
+  var openId = null;
+
+  // ---- batches: one invoice sent to many people -------------------------------------
+  // A batch is only a label. Every person in it has their own invoice, with its own
+  // number, its own pay link and its own status; `batch` on the invoice names the label.
+  var AFFILIATES = ['CBU Tampa', 'CBU Jacksonville', 'CBU Savannah', 'CBU Summer'];
+  var VIEW_AFFILIATE = 'CBU Tampa';
+  var viewer = 'org';
+  var batches = [];
+  var nextBatch = 1;
+  var openBatchId = null;
+  var emailFor = function (name) {
+    return name.toLowerCase().replace(/[^a-z ]/g, '').split(' ').join('.') + '@example.com';
+  };
+  // [player, parent]. The first twelve are the 12U Navy team.
+  var TAMPA_ROSTER = [
+    ['Cole Navarro', 'Marco Navarro'], ['Gus Marchetti', 'Lena Marchetti'], ['Micah Hartwell', 'Dana Hartwell'],
+    ['Beau Castellano', 'Rita Castellano'], ['Jonah Pruett', 'Sam Pruett'], ['Theo Lindqvist', 'Anna Lindqvist'],
+    ['Wes Abernathy', 'Joy Abernathy'], ['Dax Moreno', 'Luis Moreno'], ['Kellan Brandt', 'Erin Brandt'],
+    ['Silas Okonkwo', 'Ada Okonkwo'], ['Ridge Halvorsen', 'Nils Halvorsen'], ['Nico Ferrante', 'Gina Ferrante'],
+    ['Cash Whitlock', 'Tara Whitlock'], ['Ezra Baptiste', 'Jean Baptiste'], ['Tate Kowalski', 'Mara Kowalski'],
+    ['Lane Sorensen', 'Kirk Sorensen'], ['Boone Castillo', 'Elena Castillo'], ['Reid Yamamoto', 'Ken Yamamoto'],
+    ['Hank Delacroix', 'Marie Delacroix'], ['Otis Bergstrom', 'Leif Bergstrom'],
+    ['Colt Ramsey', 'Deb Ramsey'], ['Milo Fontaine', 'Claire Fontaine'], ['Brooks Adeyemi', 'Tunde Adeyemi'],
+    ['Rowan Stavros', 'Nick Stavros']
+  ];
+  var JAX_ROSTER = [
+    ['Rhett Okafor', 'Chidi Okafor'], ['Cruz Villanueva', 'Rosa Villanueva'], ['Jude Ashworth', 'Paul Ashworth'],
+    ['Knox Petrovic', 'Mila Petrovic'], ['Ty Gallardo', 'Ines Gallardo'], ['Finn Mercer', 'Dale Mercer'],
+    ['Abel Nakamura', 'Yuki Nakamura'], ['Graham Tolliver', 'Beth Tolliver'], ['Zeke Hollis', 'Ray Hollis'],
+    ['Cade Rosario', 'Pilar Rosario'], ['Luca Benedetti', 'Carla Benedetti'], ['Mack Tindall', 'June Tindall'],
+    ['Emmett Vos', 'Greta Vos'], ['Sawyer Quinn', 'Nora Quinn'],
+    ['Dean Okoye', 'Ife Okoye'], ['Pierce Lambert', 'Gail Lambert']
+  ];
+  var ROSTERS = { 'CBU Tampa': TAMPA_ROSTER, 'CBU Jacksonville': JAX_ROSTER };
+  var TEAM_PICKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  var REGISTRATION_PICKS = [0, 2, 4, 5, 8, 11, 14, 17];
+  var seedBatch = function (name, affiliate, what, cents, due, roster, statuses, firstNumber) {
+    var batch = { id: 'BATCH-' + nextBatch, name: name, affiliate: affiliate };
+    nextBatch += 1;
+    batches.push(batch);
+    roster.forEach(function (person, index) {
+      var email = emailFor(person[1]);
+      var status = statuses[index];
+      var events = [['Created in a batch by Addison M.', 'Nov 6, 2026'], ['Emailed to ' + email, 'Nov 6, 2026']];
+      if (status === 'paid') events.push(['Paid by card', 'Nov 9, 2026']);
+      if (status === 'outside') events.push(['Marked paid outside the app (check) by Addison M.', 'Nov 10, 2026']);
+      invoices.push({ id: 'INV-' + (firstNumber + index), batch: batch.id, player: person[0], parent: person[1], email: email, affiliate: affiliate, registration: '', lines: [{ what: what, cents: cents }], due: due, status: status, note: '', events: events });
+    });
+  };
+  // $500 to 20 families: 12 paid by card, 1 by check, 7 still waiting.
+  seedBatch('Winter Classic tournament fee', 'CBU Tampa', 'Tournament fee, Winter Classic', 50000, '2026-12-05', TAMPA_ROSTER.slice(0, 20),
+    ['paid', 'sent', 'paid', 'paid', 'paid', 'sent', 'paid', 'outside', 'paid', 'sent', 'paid', 'paid', 'sent', 'paid', 'sent', 'paid', 'paid', 'sent', 'paid', 'sent'], 960);
+  // $180 to 14 families, due a week ago: 9 paid, 5 past due.
+  seedBatch('Spring uniform package', 'CBU Jacksonville', 'Spring uniform package', 18000, '2026-11-15', JAX_ROSTER.slice(0, 14),
+    ['paid', 'paid', 'sent', 'paid', 'paid', 'sent', 'paid', 'paid', 'sent', 'paid', 'sent', 'paid', 'paid', 'sent'], 940);
+  var batchOf = function (id) {
+    return batches.filter(function (batch) { return batch.id === id; })[0] || null;
+  };
+  var membersOf = function (id) {
+    return invoices.filter(function (invoice) { return invoice.batch === id; });
+  };
+
+  var standing = function (invoice) {
+    if (invoice.status === 'sent' && invoice.due && invoice.due < TODAY) return 'overdue';
+    return invoice.status;
+  };
+  var total = function (invoice) {
+    return invoice.lines.reduce(function (sum, line) { return sum + line.cents; }, 0);
+  };
+  var summary = function (invoice) {
+    return invoice.lines.length === 1 ? invoice.lines[0].what : invoice.lines[0].what + ' and ' + (invoice.lines.length - 1) + ' more';
+  };
+  var find = function (id) {
+    return invoices.filter(function (invoice) { return invoice.id === id; })[0] || null;
+  };
+  var isOpen = function (invoice) {
+    var state = standing(invoice);
+    return state === 'draft' || state === 'sent' || state === 'overdue';
+  };
+  var isUnpaid = function (invoice) {
+    var state = standing(invoice);
+    return state === 'sent' || state === 'overdue';
+  };
+  var isSettled = function (invoice) { return invoice.status === 'paid' || invoice.status === 'outside'; };
+  var sumOf = function (list) {
+    return list.reduce(function (n, invoice) { return n + total(invoice); }, 0);
+  };
+  var people = function (count) { return count + (count === 1 ? ' family' : ' families'); };
+  // What this viewer can see: an affiliate director only ever sees their own affiliate;
+  // the host organization sees all of them, or the one picked in the Affiliate filter.
+  var scoped = function () {
+    var affiliate = viewer === 'org' ? el('filter-affiliate').value : VIEW_AFFILIATE;
+    return invoices.filter(function (invoice) { return !affiliate || invoice.affiliate === affiliate; });
+  };
+
+  var bannerTimer = null;
+  var banner = function (text) {
+    var node = el('banner');
+    node.textContent = text;
+    node.hidden = false;
+    window.clearTimeout(bannerTimer);
+    bannerTimer = window.setTimeout(function () { node.hidden = true; }, 7000);
+  };
+
+  // ---- the invoice as a document -------------------------------------------------
+  var buildDoc = function (invoice) {
+    var doc = make('article', 'invoice-doc');
+    var head = make('div', 'invoice-doc__head');
+    var from = make('div');
+    from.appendChild(make('p', 'invoice-doc__from', invoice.affiliate));
+    from.appendChild(make('p', 'invoice-doc__meta', invoice.id === 'NEW' ? 'New invoice' : 'Invoice ' + invoice.id));
+    head.appendChild(from);
+    var state = STATUS[standing(invoice)];
+    head.appendChild(make('span', BADGE[state.tone], state.label));
+    doc.appendChild(head);
+
+    var parties = make('dl', 'invoice-doc__parties');
+    [['Billed to', invoice.parent + ' (' + invoice.email + ')'], ['Player', invoice.player], ['Due', day(invoice.due)]]
+      .concat(invoice.registration ? [['Registration', invoice.registration]] : [])
+      .forEach(function (pair) {
+        var group = make('div');
+        group.appendChild(make('dt', null, pair[0]));
+        group.appendChild(make('dd', null, pair[1]));
+        parties.appendChild(group);
+      });
+    doc.appendChild(parties);
+
+    var table = make('table', 'invoice-doc__lines');
+    var thead = make('thead');
+    var headRow = make('tr');
+    var whatHead = make('th', null, 'For');
+    whatHead.scope = 'col';
+    var amountHead = make('th', 'invoice-doc__amount', 'Amount');
+    amountHead.scope = 'col';
+    headRow.appendChild(whatHead);
+    headRow.appendChild(amountHead);
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    var tbody = make('tbody');
+    invoice.lines.forEach(function (line) {
+      var row = make('tr');
+      row.appendChild(make('td', null, line.what));
+      row.appendChild(make('td', 'invoice-doc__amount', money(line.cents)));
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    var tfoot = make('tfoot');
+    var footRow = make('tr');
+    footRow.appendChild(make('td', null, 'Total'));
+    footRow.appendChild(make('td', 'invoice-doc__amount', money(total(invoice))));
+    tfoot.appendChild(footRow);
+    table.appendChild(tfoot);
+    doc.appendChild(table);
+
+    if (invoice.note) doc.appendChild(make('p', 'invoice-doc__note', invoice.note));
+    return doc;
+  };
+
+  // ---- screen 1: the list ----------------------------------------------------------
+  var renderTiles = function () {
+    var list = scoped();
+    var unpaid = list.filter(isUnpaid);
+    var overdue = list.filter(function (invoice) { return standing(invoice) === 'overdue'; });
+    var paid = list.filter(function (invoice) { return invoice.status === 'paid'; });
+    el('tile-unpaid').textContent = money(sumOf(unpaid));
+    el('tile-unpaid-count').textContent = unpaid.length + (unpaid.length === 1 ? ' invoice' : ' invoices') + ' sent and waiting';
+    el('tile-overdue').textContent = money(sumOf(overdue));
+    el('tile-overdue-count').textContent = overdue.length + (overdue.length === 1 ? ' invoice' : ' invoices') + ' past the due date';
+    el('tile-paid').textContent = money(sumOf(paid));
+  };
+
+  // The host organization's way in: one line per affiliate, then Show for one of them.
+  var renderAffiliates = function () {
+    el('affiliate-card').hidden = viewer !== 'org';
+    el('filter-affiliate-field').hidden = viewer !== 'org';
+    var body = el('affiliate-rows');
+    body.textContent = '';
+    var picked = el('filter-affiliate').value;
+    AFFILIATES.forEach(function (name) {
+      var list = invoices.filter(function (invoice) { return invoice.affiliate === name; });
+      var open = list.filter(isOpen).length;
+      var row = make('tr', 'ui-data-table__row');
+      var lead = make('td', 'ui-data-table__td ui-data-table__td--lead');
+      lead.appendChild(make('strong', null, name));
+      lead.appendChild(make('span', 'muted-line', open === 0 ? 'Nothing open' : open + (open === 1 ? ' invoice' : ' invoices') + ' still open'));
+      row.appendChild(lead);
+      [['Unpaid', list.filter(isUnpaid)], ['Past due', list.filter(function (invoice) { return standing(invoice) === 'overdue'; })], ['Paid this month', list.filter(function (invoice) { return invoice.status === 'paid'; })]]
+        .forEach(function (pair) {
+          var cell = make('td', 'ui-data-table__td ui-data-table__cell--right', money(sumOf(pair[1])));
+          cell.dataset.label = pair[0];
+          row.appendChild(cell);
+        });
+      var show = make('td', 'ui-data-table__td ui-data-table__cell--right');
+      var button = make('button', 'ui-button ui-button--secondary ui-button--sm', picked === name ? 'Show All' : 'Show');
+      button.type = 'button';
+      button.setAttribute('aria-label', picked === name ? 'Show every affiliate' : 'Show invoices for ' + name);
+      button.addEventListener('click', function () {
+        el('filter-affiliate').value = picked === name ? '' : name;
+        renderRows();
+        el('list-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      show.appendChild(button);
+      row.appendChild(show);
+      body.appendChild(row);
+    });
+  };
+
+  var invoiceRow = function (invoice) {
+    var state = STATUS[standing(invoice)];
+    var batch = invoice.batch ? batchOf(invoice.batch) : null;
+    var row = make('tr', 'ui-data-table__row');
+
+    var lead = make('td', 'ui-data-table__td ui-data-table__td--lead');
+    lead.appendChild(make('strong', null, invoice.id));
+    lead.appendChild(make('span', 'muted-line', summary(invoice)));
+    if (batch) lead.appendChild(make('span', 'muted-line', 'In the batch ' + batch.name));
+    row.appendChild(lead);
+
+    var who = make('td', 'ui-data-table__td');
+    who.dataset.label = 'Bill to';
+    who.appendChild(make('strong', null, invoice.player));
+    who.appendChild(make('span', 'muted-line', invoice.parent + ', ' + invoice.affiliate));
+    row.appendChild(who);
+
+    var amount = make('td', 'ui-data-table__td ui-data-table__cell--right', money(total(invoice)));
+    amount.dataset.label = 'Amount';
+    row.appendChild(amount);
+
+    var due = make('td', 'ui-data-table__td', day(invoice.due));
+    due.dataset.label = 'Due';
+    row.appendChild(due);
+
+    var statusCell = make('td', 'ui-data-table__td');
+    statusCell.dataset.label = 'Status';
+    statusCell.appendChild(make('span', BADGE[state.tone], state.label));
+    row.appendChild(statusCell);
+
+    var open = make('td', 'ui-data-table__td ui-data-table__cell--right');
+    var button = make('button', 'ui-button ui-button--secondary ui-button--sm', 'Open');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Open invoice ' + invoice.id);
+    button.addEventListener('click', function () { openDetail(invoice.id, true); });
+    open.appendChild(button);
+    row.appendChild(open);
+    return row;
+  };
+
+  // A batch is ONE row however many people are in it, so twenty invoices for the same
+  // tournament fee read as one line with how many have paid.
+  var batchRow = function (batch) {
+    var members = membersOf(batch.id);
+    var live = members.filter(function (invoice) { return invoice.status !== 'void'; });
+    var settled = members.filter(isSettled).length;
+    var late = members.filter(function (invoice) { return standing(invoice) === 'overdue'; }).length;
+    var drafts = members.filter(function (invoice) { return invoice.status === 'draft'; }).length;
+    var row = make('tr', 'ui-data-table__row');
+
+    var lead = make('td', 'ui-data-table__td ui-data-table__td--lead');
+    lead.appendChild(make('strong', null, batch.name));
+    lead.appendChild(make('span', 'muted-line', 'Batch of ' + members.length + ', ' + money(total(members[0])) + ' each'));
+    row.appendChild(lead);
+
+    var who = make('td', 'ui-data-table__td');
+    who.dataset.label = 'Bill to';
+    who.appendChild(make('strong', null, people(members.length)));
+    who.appendChild(make('span', 'muted-line', batch.affiliate));
+    row.appendChild(who);
+
+    var amount = make('td', 'ui-data-table__td ui-data-table__cell--right', money(sumOf(live)));
+    amount.dataset.label = 'Amount';
+    row.appendChild(amount);
+
+    var due = make('td', 'ui-data-table__td', day(members[0].due));
+    due.dataset.label = 'Due';
+    row.appendChild(due);
+
+    var statusCell = make('td', 'ui-data-table__td');
+    statusCell.dataset.label = 'Status';
+    // NEW COMPONENT: status-stack
+    // A progress read and a badge stacked in one table cell: how many of a batch have
+    // paid, with a badge only when something needs attention.
+    var stack = make('div', 'status-stack');
+    var cell = make('div', 'pay-cell');
+    cell.appendChild(make('span', null, settled + ' of ' + live.length + ' paid'));
+    var bar = make('progress', 'pay-progress', settled + ' of ' + live.length + ' paid');
+    bar.max = Math.max(live.length, 1);
+    bar.value = settled;
+    cell.appendChild(bar);
+    stack.appendChild(cell);
+    if (late > 0) stack.appendChild(make('span', BADGE.danger, late + ' past due'));
+    else if (drafts === members.length) stack.appendChild(make('span', BADGE.neutral, 'Draft, not sent'));
+    statusCell.appendChild(stack);
+    row.appendChild(statusCell);
+
+    var open = make('td', 'ui-data-table__td ui-data-table__cell--right');
+    var button = make('button', 'ui-button ui-button--secondary ui-button--sm', 'Open');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Open the batch ' + batch.name);
+    button.addEventListener('click', function () { openBatch(batch.id, true); });
+    open.appendChild(button);
+    row.appendChild(open);
+    return row;
+  };
+
+  var renderRows = function () {
+    var text = el('filter-text').value.trim().toLowerCase();
+    var status = el('filter-status').value;
+    var kind = el('filter-kind').value;
+    var all = scoped();
+    var ofKind = all.filter(function (invoice) {
+      if (kind === 'single' && invoice.batch) return false;
+      return !(kind === 'batch' && !invoice.batch);
+    });
+    // No search: a batch is one row. Searching looks inside batches too, so a family's
+    // name finds their own invoice; searching a batch's name finds the batch.
+    var build = function (list) {
+      var found = [];
+      var seen = {};
+      list.forEach(function (invoice) {
+        var batch = invoice.batch ? batchOf(invoice.batch) : null;
+        var batchHit = batch && (!text || batch.name.toLowerCase().indexOf(text) !== -1);
+        if (batchHit) {
+          if (!seen[batch.id]) found.push({ batch: batch });
+          seen[batch.id] = true;
+          return;
+        }
+        if (!text || [invoice.id, invoice.player, invoice.parent, invoice.email, summary(invoice)].join(' ').toLowerCase().indexOf(text) !== -1) {
+          found.push({ invoice: invoice });
+        }
+      });
+      return found;
+    };
+    var rows = build(ofKind.filter(function (invoice) {
+      if (status === 'open') return isOpen(invoice);
+      return !status || standing(invoice) === status;
+    }));
+    // Searching under Still open: say how many more match among the paid and void ones.
+    var elsewhere = text && status === 'open' ? build(ofKind.filter(function (invoice) { return !isOpen(invoice); })).length : 0;
+    el('invoice-more').hidden = elsewhere === 0;
+    el('invoice-more-text').textContent = elsewhere + (elsewhere === 1 ? ' more match is' : ' more matches are') + ' paid or void.';
+    var body = el('invoice-rows');
+    body.textContent = '';
+    if (rows.length === 0) {
+      var emptyRow = make('tr');
+      var emptyText = all.length === 0
+        ? 'No invoices yet. Press New Invoice to bill a family.'
+        : status === 'open' && !text && !kind
+          ? 'Nothing is open. Every invoice here is paid or void. Change Status to see them.'
+          : 'No invoices match these filters.';
+      var emptyCell = make('td', 'ui-data-table__empty', emptyText);
+      emptyCell.colSpan = 6;
+      emptyRow.appendChild(emptyCell);
+      body.appendChild(emptyRow);
+    }
+    rows.forEach(function (entry) {
+      body.appendChild(entry.batch ? batchRow(entry.batch) : invoiceRow(entry.invoice));
+    });
+    var groups = rows.filter(function (entry) { return entry.batch; }).length;
+    var singles = rows.length - groups;
+    var parts = [];
+    if (groups) parts.push(groups + (groups === 1 ? ' batch' : ' batches'));
+    if (singles) parts.push(singles + (singles === 1 ? ' single invoice' : ' single invoices'));
+    el('invoice-count').textContent = rows.length === 0 ? 'Nothing to show' : 'Showing ' + parts.join(' and ');
+    renderTiles();
+    renderAffiliates();
+    if (openBatchId) openBatch(openBatchId, false);
+  };
+
+  // ---- one batch, opened ----------------------------------------------------------
+  var hideBatchConfirm = function () { el('batch-confirm').hidden = true; };
+  var askBatch = function (text, yesLabel, run) {
+    hideBatchAdd();
+    el('batch-confirm-text').textContent = text;
+    el('batch-confirm-yes').textContent = yesLabel;
+    el('batch-confirm').hidden = false;
+    el('batch-confirm-yes').onclick = function () { hideBatchConfirm(); run(); };
+  };
+  var RANK = { overdue: 0, sent: 1, draft: 2, paid: 3, outside: 4, void: 5 };
+  var hideBatchAdd = function () { el('batch-add').hidden = true; };
+  // People in the batch's affiliate who are not in the batch yet.
+  var addable = function (batch) {
+    var inBatch = membersOf(batch.id).map(function (invoice) { return invoice.player; });
+    return (ROSTERS[batch.affiliate] || []).filter(function (person) { return inBatch.indexOf(person[0]) === -1; });
+  };
+  var openBatchAdd = function (batch) {
+    var members = membersOf(batch.id);
+    var first = members[0];
+    var choices = addable(batch);
+    var host = el('batch-add-people');
+    host.textContent = '';
+    hideBatchConfirm();
+    el('batch-add-error').hidden = true;
+    var late = first.due && first.due < TODAY;
+    el('batch-add-due').value = late ? '2026-11-27' : first.due;
+    el('batch-add-due-hint').textContent = late
+      ? 'The batch was due ' + day(first.due) + ', which has passed, so the people you add get a week from today.'
+      : 'The same date as everyone else in the batch. Change it if they need longer.';
+    el('batch-add-text').textContent = choices.length === 0
+      ? 'Every ' + batch.affiliate + ' player is already in this batch.'
+      : 'Tick who to add. They get the same invoice as everyone else in this batch: ' + money(total(first)) + ' for ' + summary(first) + '.';
+    var count = function () {
+      var n = host.querySelectorAll('input:checked').length;
+      el('batch-add-count').textContent = n + (n === 1 ? ' person picked' : ' people picked');
+      el('batch-add-yes').textContent = n === 0 ? 'Add And Send' : 'Add And Send To ' + n;
+    };
+    choices.forEach(function (person, index) {
+      var label = make('label', 'ui-checkbox');
+      var input = make('input', 'ui-checkbox__input');
+      input.type = 'checkbox';
+      input.dataset.choice = String(index);
+      input.addEventListener('change', count);
+      label.appendChild(input);
+      label.appendChild(make('span', 'ui-checkbox__label', person[0] + ' (' + person[1] + ')'));
+      host.appendChild(label);
+    });
+    count();
+    el('batch-add-yes').disabled = choices.length === 0;
+    el('batch-add-yes').onclick = function () {
+      var picked = Array.prototype.map.call(host.querySelectorAll('input:checked'), function (input) { return choices[Number(input.dataset.choice)]; });
+      if (picked.length === 0) {
+        el('batch-add-error').textContent = 'Tick at least one person to add.';
+        el('batch-add-error').hidden = false;
+        return;
+      }
+      var made = picked.map(function (person) {
+        var email = emailFor(person[1]);
+        var invoice = {
+          id: 'INV-' + nextNumber, batch: batch.id, player: person[0], parent: person[1], email: email, affiliate: batch.affiliate,
+          registration: first.registration, lines: JSON.parse(JSON.stringify(first.lines)), due: el('batch-add-due').value, status: 'sent', note: first.note,
+          events: [['Added to the batch by Addison M.', 'Nov 20, 2026'], ['Emailed to ' + email, 'Nov 20, 2026']]
+        };
+        nextNumber += 1;
+        return invoice;
+      });
+      invoices = made.concat(invoices);
+      hideBatchAdd();
+      banner('Added ' + people(made.length) + ' to the batch ' + batch.name + ' and emailed their ' + (made.length === 1 ? 'invoice' : 'invoices') + '.');
+      renderRows();
+    };
+    el('batch-add').hidden = false;
+  };
+  var openBatch = function (id, scroll) {
+    var batch = batchOf(id);
+    var members = membersOf(id);
+    if (!batch || members.length === 0) return;
+    openBatchId = id;
+    if (scroll) {
+      hideBatchConfirm();
+      hideBatchAdd();
+    }
+    var live = members.filter(function (invoice) { return invoice.status !== 'void'; });
+    var settled = members.filter(isSettled);
+    var unpaid = members.filter(isUnpaid);
+    var drafts = members.filter(function (invoice) { return invoice.status === 'draft'; });
+    el('batch-title').textContent = batch.name;
+    el('batch-lead').textContent = members.length + ' invoices of ' + money(total(members[0])) + ' each, paid to ' + batch.affiliate + ', due ' + day(members[0].due) + '. Each family has their own invoice and pays their own.';
+    el('batch-paid-line').textContent = money(sumOf(settled)) + ' of ' + money(sumOf(live)) + ' paid, ' + settled.length + ' of ' + people(live.length);
+    el('batch-progress').max = Math.max(live.length, 1);
+    el('batch-progress').value = settled.length;
+
+    var body = el('batch-rows');
+    body.textContent = '';
+    members.slice().sort(function (a, b) { return RANK[standing(a)] - RANK[standing(b)]; }).forEach(function (invoice) {
+      var state = STATUS[standing(invoice)];
+      var row = make('tr', 'ui-data-table__row');
+      var lead = make('td', 'ui-data-table__td ui-data-table__td--lead');
+      lead.appendChild(make('strong', null, invoice.player));
+      lead.appendChild(make('span', 'muted-line', invoice.parent));
+      row.appendChild(lead);
+      var number = make('td', 'ui-data-table__td', invoice.id);
+      number.dataset.label = 'Invoice';
+      row.appendChild(number);
+      var statusCell = make('td', 'ui-data-table__td');
+      statusCell.dataset.label = 'Status';
+      statusCell.appendChild(make('span', BADGE[state.tone], state.label));
+      row.appendChild(statusCell);
+      var open = make('td', 'ui-data-table__td ui-data-table__cell--right');
+      var button = make('button', 'ui-button ui-button--secondary ui-button--sm', 'Open');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Open invoice ' + invoice.id + ' for ' + invoice.player);
+      button.addEventListener('click', function () { openDetail(invoice.id, true); });
+      open.appendChild(button);
+      row.appendChild(open);
+      body.appendChild(row);
+    });
+
+    var actions = el('batch-actions');
+    actions.textContent = '';
+    var add = function (label, variant, run) {
+      var button = make('button', 'ui-button ui-button--sm ' + variant, label);
+      button.type = 'button';
+      button.addEventListener('click', run);
+      actions.appendChild(button);
+    };
+    var after = function (text) {
+      banner(text);
+      renderRows();
+      if (openId) openDetail(openId, false);
+    };
+    if (drafts.length > 0) {
+      add('Send The ' + drafts.length + ' Not Sent Yet', 'ui-button--primary', function () {
+        askBatch('Email ' + drafts.length + (drafts.length === 1 ? ' invoice' : ' invoices') + ' of ' + money(total(drafts[0])) + ' each now? Each family gets their own email.', 'Yes, Send Them', function () {
+          drafts.forEach(function (invoice) {
+            invoice.status = 'sent';
+            invoice.events.push(['Emailed to ' + invoice.email, 'Nov 20, 2026']);
+          });
+          after('Sent ' + drafts.length + ' invoices from the batch ' + batch.name + '.');
+        });
+      });
+    }
+    if (unpaid.length > 0) {
+      add('Remind The ' + unpaid.length + ' Unpaid', 'ui-button--primary', function () {
+        askBatch('Email the invoice again to the ' + people(unpaid.length) + ' who have not paid? Nobody who has paid gets anything.', 'Yes, Remind Them', function () {
+          unpaid.forEach(function (invoice) { invoice.events.push(['Reminder emailed to ' + invoice.email, 'Nov 20, 2026']); });
+          after('Reminded ' + people(unpaid.length) + ' in the batch ' + batch.name + '.');
+        });
+      });
+      add('Void The ' + unpaid.length + ' Unpaid', 'ui-button--danger', function () {
+        askBatch('Void the ' + unpaid.length + ' unpaid invoices in this batch? Those families can no longer pay them. The paid ones are not touched.', 'Yes, Void Them', function () {
+          unpaid.forEach(function (invoice) {
+            invoice.status = 'void';
+            invoice.events.push(['Voided by Addison M.', 'Nov 20, 2026']);
+          });
+          after('Voided ' + unpaid.length + ' unpaid invoices in the batch ' + batch.name + '.');
+        });
+      });
+    }
+    add('Add People', 'ui-button--secondary', function () { openBatchAdd(batch); });
+    if (drafts.length === 0 && unpaid.length === 0) {
+      actions.appendChild(make('span', 'ui-field__hint', 'Nothing is waiting in this batch.'));
+    }
+
+    el('batch-detail').hidden = false;
+    if (scroll) el('batch-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  el('invoice-more-show').addEventListener('click', function () {
+    el('filter-status').value = '';
+    renderRows();
+  });
+  el('batch-close').addEventListener('click', function () { el('batch-detail').hidden = true; openBatchId = null; hideBatchAdd(); });
+  el('batch-confirm-no').addEventListener('click', hideBatchConfirm);
+  el('batch-add-no').addEventListener('click', hideBatchAdd);
+
+  var hideConfirm = function () { el('detail-confirm').hidden = true; };
+  var ask = function (text, yesLabel, run) {
+    el('detail-confirm-text').textContent = text;
+    el('detail-confirm-yes').textContent = yesLabel;
+    el('detail-confirm').hidden = false;
+    el('detail-confirm-yes').onclick = function () { hideConfirm(); run(); };
+  };
+
+  var openDetail = function (id, scroll) {
+    var invoice = find(id);
+    if (!invoice) return;
+    openId = id;
+    hideConfirm();
+    var state = standing(invoice);
+    var inBatch = invoice.batch ? batchOf(invoice.batch) : null;
+    el('detail-kicker').textContent = 'Invoice ' + invoice.id + (inBatch ? ', in the batch ' + inBatch.name : '');
+    el('detail-title').textContent = invoice.player + ', ' + money(total(invoice));
+    var docHost = el('detail-doc');
+    docHost.textContent = '';
+    docHost.appendChild(buildDoc(invoice));
+
+    var timeline = el('detail-timeline');
+    timeline.textContent = '';
+    invoice.events.forEach(function (event) {
+      var item = make('li');
+      item.appendChild(make('span', null, event[0]));
+      item.appendChild(make('time', null, event[1]));
+      timeline.appendChild(item);
+    });
+
+    var actions = el('detail-actions');
+    actions.textContent = '';
+    var add = function (label, variant, run) {
+      var button = make('button', 'ui-button ui-button--sm ' + variant, label);
+      button.type = 'button';
+      button.addEventListener('click', run);
+      actions.appendChild(button);
+    };
+    var refresh = function () { renderRows(); openDetail(id, false); };
+    if (state === 'draft') {
+      add('Send Invoice', 'ui-button--primary', function () {
+        ask('Email this ' + money(total(invoice)) + ' invoice to ' + invoice.email + ' now?', 'Yes, Send It', function () {
+          invoice.status = 'sent';
+          invoice.events.push(['Emailed to ' + invoice.email, 'Nov 20, 2026']);
+          banner('Sent ' + invoice.id + ' to ' + invoice.email + '.');
+          refresh();
+        });
+      });
+    }
+    if (state === 'sent' || state === 'overdue') {
+      add('Resend', 'ui-button--primary', function () {
+        invoice.events.push(['Emailed again to ' + invoice.email, 'Nov 20, 2026']);
+        banner('Sent ' + invoice.id + ' to ' + invoice.email + ' again.');
+        refresh();
+      });
+      add('Copy Pay Link', 'ui-button--secondary', function () {
+        banner('Pay link for ' + invoice.id + ' copied. Paste it into a text or an email.');
+      });
+      add('Mark Paid Outside The App', 'ui-button--secondary', function () {
+        ask('Mark ' + invoice.id + ' paid by check or cash? It comes off Unpaid. The app did not take this money, so it is not counted as paid by card.', 'Yes, Mark Paid', function () {
+          invoice.status = 'outside';
+          invoice.events.push(['Marked paid outside the app by Addison M.', 'Nov 20, 2026']);
+          banner('Marked ' + invoice.id + ' paid outside the app.');
+          refresh();
+        });
+      });
+    }
+    if (state === 'draft' || state === 'sent' || state === 'overdue') {
+      add('Void', 'ui-button--danger', function () {
+        ask('Void ' + invoice.id + '? The family can no longer pay it and it comes off Unpaid. It stays on this list for the record.', 'Yes, Void It', function () {
+          invoice.status = 'void';
+          invoice.events.push(['Voided by Addison M.', 'Nov 20, 2026']);
+          banner('Voided ' + invoice.id + '.');
+          refresh();
+        });
+      });
+    }
+    if (state === 'paid') {
+      actions.appendChild(make('span', 'ui-field__hint', 'Paid by card. A refund is made from Financials, the same as any other card payment.'));
+    }
+
+    el('invoice-detail').hidden = false;
+    if (scroll) el('invoice-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  el('detail-close').addEventListener('click', function () { el('invoice-detail').hidden = true; openId = null; });
+  el('detail-confirm-no').addEventListener('click', hideConfirm);
+  ['filter-text', 'filter-status', 'filter-kind', 'filter-affiliate'].forEach(function (id) {
+    el(id).addEventListener('input', renderRows);
+  });
+
+  // Prototype only: switch who is looking. A director sees their own affiliate and no
+  // By Affiliate card or Affiliate filter; the host organization sees every affiliate.
+  document.querySelectorAll('[data-viewer]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      viewer = button.dataset.viewer;
+      document.querySelectorAll('[data-viewer]').forEach(function (other) {
+        var on = other === button;
+        other.classList.toggle('is-active', on);
+        other.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      el('filter-affiliate').value = '';
+      el('invoice-detail').hidden = true;
+      el('batch-detail').hidden = true;
+      openId = null;
+      openBatchId = null;
+      syncPaidTo();
+      renderRows();
+    });
+  });
+
+  // ---- screens ---------------------------------------------------------------------
+  var show = function (name) {
+    ['list', 'new', 'ticket', 'family'].forEach(function (screen) {
+      el('screen-' + screen).hidden = screen !== name;
+    });
+    document.querySelectorAll('[data-screen]').forEach(function (tab) {
+      tab.classList.toggle('is-active', tab.dataset.screen === name);
+    });
+    if (name === 'list') renderRows();
+    if (name === 'family') renderFamily();
+    window.scrollTo(0, 0);
+  };
+  document.querySelectorAll('[data-screen]').forEach(function (tab) {
+    tab.addEventListener('click', function () { show(tab.dataset.screen); });
+  });
+  document.querySelectorAll('[data-goto]').forEach(function (button) {
+    button.addEventListener('click', function () { show(button.dataset.goto); });
+  });
+
+  // ---- screen 2: new invoice -------------------------------------------------------
+  var lineCount = 0;
+  var addLine = function (what, dollars) {
+    lineCount += 1;
+    var row = make('li', 'invoice-lines__row');
+    var whatField = make('label', 'ui-field');
+    whatField.appendChild(make('span', 'ui-field__label', 'What it is for'));
+    var whatInput = make('input', 'ui-input');
+    whatInput.type = 'text';
+    whatInput.value = what || '';
+    whatInput.placeholder = 'e.g. Tournament fee';
+    whatInput.dataset.line = 'what';
+    whatField.appendChild(whatInput);
+    var amountField = make('label', 'ui-field');
+    amountField.appendChild(make('span', 'ui-field__label', 'Amount (USD)'));
+    var amountInput = make('input', 'ui-input');
+    amountInput.type = 'text';
+    amountInput.inputMode = 'decimal';
+    amountInput.value = dollars || '';
+    amountInput.placeholder = '0.00';
+    amountInput.dataset.line = 'amount';
+    amountField.appendChild(amountInput);
+    var remove = make('button', 'ui-button ui-button--tertiary ui-button--sm', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', function () {
+      if (el('new-lines').children.length > 1) row.remove();
+      renderTotal();
+    });
+    row.appendChild(whatField);
+    row.appendChild(amountField);
+    row.appendChild(remove);
+    el('new-lines').appendChild(row);
+    amountInput.addEventListener('input', renderTotal);
+  };
+  var readLines = function () {
+    return Array.prototype.map.call(el('new-lines').children, function (row) {
+      var what = row.querySelector('[data-line="what"]').value.trim();
+      var raw = row.querySelector('[data-line="amount"]').value.trim().replace(/[$,]/g, '');
+      var cents = /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : NaN;
+      return { what: what, cents: cents, blank: !what && !raw };
+    }).filter(function (line) { return !line.blank; });
+  };
+  // One person, or the same invoice to several people (a batch).
+  var mode = 'one';
+  var pickedPeople = function () {
+    return Array.prototype.filter.call(el('new-people').querySelectorAll('input'), function (input) { return input.checked; })
+      .map(function (input) { return TAMPA_ROSTER[Number(input.dataset.person)]; });
+  };
+  var renderTotal = function () {
+    var sum = readLines().reduce(function (n, line) { return n + (isNaN(line.cents) ? 0 : line.cents); }, 0);
+    var count = pickedPeople().length;
+    el('new-total-label').textContent = mode === 'many' ? 'Each person' : 'Total';
+    el('new-total').textContent = money(sum);
+    el('new-batch-total-row').hidden = mode !== 'many';
+    el('new-batch-total-label').textContent = count + (count === 1 ? ' person' : ' people');
+    el('new-batch-total').textContent = money(sum * count);
+    el('new-picked-count').textContent = count + (count === 1 ? ' person picked' : ' people picked');
+  };
+  // A batch is paid to one affiliate, and a director can only bill for their own.
+  var syncPaidTo = function () {
+    var locked = mode === 'many' || viewer === 'affiliate';
+    if (locked) el('new-affiliate').value = VIEW_AFFILIATE;
+    el('new-affiliate').disabled = locked;
+    el('new-affiliate-hint').textContent = mode === 'many'
+      ? 'A batch is paid to one affiliate: the one these players belong to.'
+      : viewer === 'affiliate'
+        ? 'Your affiliate. Its bank account receives this money.'
+        : 'The affiliate whose bank account receives this money.';
+  };
+  var setMode = function (next) {
+    mode = next;
+    document.querySelectorAll('[data-mode]').forEach(function (chip) {
+      var on = chip.dataset.mode === mode;
+      chip.classList.toggle('is-active', on);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el('new-one').hidden = mode !== 'one';
+    el('new-many').hidden = mode !== 'many';
+    el('new-lines-legend').textContent = mode === 'many' ? 'What it is for (each person is billed this)' : 'What it is for';
+    el('new-review').textContent = mode === 'many' ? 'Review Invoices' : 'Review Invoice';
+    el('new-error').hidden = true;
+    syncPaidTo();
+    renderTotal();
+  };
+  document.querySelectorAll('[data-mode]').forEach(function (chip) {
+    chip.addEventListener('click', function () { setMode(chip.dataset.mode); });
+  });
+  TAMPA_ROSTER.forEach(function (person, index) {
+    var label = make('label', 'ui-checkbox');
+    var input = make('input', 'ui-checkbox__input');
+    input.type = 'checkbox';
+    input.dataset.person = String(index);
+    input.addEventListener('change', renderTotal);
+    label.appendChild(input);
+    label.appendChild(make('span', 'ui-checkbox__label', person[0] + ' (' + person[1] + ')'));
+    el('new-people').appendChild(label);
+  });
+  var tick = function (indexes) {
+    Array.prototype.forEach.call(el('new-people').querySelectorAll('input'), function (input) {
+      input.checked = indexes.indexOf(Number(input.dataset.person)) !== -1;
+    });
+    renderTotal();
+  };
+  var everyone = TAMPA_ROSTER.map(function (person, index) { return index; });
+  el('new-source').addEventListener('change', function () {
+    var source = el('new-source').value;
+    if (source === 'team') tick(TEAM_PICKS);
+    if (source === 'registration') tick(REGISTRATION_PICKS);
+    if (source === 'all') tick(everyone);
+  });
+  el('new-pick-all').addEventListener('click', function () { tick(everyone); });
+  el('new-pick-none').addEventListener('click', function () { tick([]); });
+
+  el('new-add-line').addEventListener('click', function () { addLine('', ''); });
+  el('new-player').addEventListener('change', function () {
+    var value = el('new-player').value;
+    el('new-other').hidden = value !== 'other';
+    if (value && value !== 'other' && viewer === 'org') el('new-affiliate').value = value.split('|')[3];
+  });
+
+  var draft = null;
+  var readCharges = function () {
+    var lines = readLines();
+    if (lines.length === 0) return { problem: 'Add at least one line: what it is for and how much.' };
+    if (lines.some(function (line) { return !line.what; })) return { problem: 'Say what each line is for.' };
+    if (lines.some(function (line) { return isNaN(line.cents) || line.cents <= 0; })) return { problem: 'Enter each amount as dollars and cents, more than zero.' };
+    return { lines: lines.map(function (line) { return { what: line.what, cents: line.cents }; }) };
+  };
+  var readDraft = function () {
+    if (mode === 'many') return readBatch();
+    var value = el('new-player').value;
+    var problem = null;
+    var player, parent, email;
+    if (!value) {
+      problem = 'Pick who this invoice is for.';
+    } else if (value === 'other') {
+      parent = el('new-other-name').value.trim();
+      email = el('new-other-email').value.trim();
+      player = parent;
+      if (!parent) problem = 'Enter their name.';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problem = 'Enter a valid email address. That is where the invoice goes.';
+    } else {
+      var parts = value.split('|');
+      player = parts[0];
+      parent = parts[1];
+      email = parts[2];
+    }
+    if (problem) return { problem: problem };
+    var charges = readCharges();
+    if (charges.problem) return charges;
+    return {
+      invoice: {
+        id: 'NEW', player: player, parent: parent, email: email, affiliate: el('new-affiliate').value,
+        registration: el('new-registration').value, lines: charges.lines,
+        due: el('new-due').value, status: 'draft', note: el('new-note').value.trim(), events: [['Created by Addison M.', 'Nov 20, 2026']]
+      }
+    };
+  };
+  // The same invoice for several people. `template` is one invoice with no name on it.
+  var readBatch = function () {
+    var picked = pickedPeople();
+    if (picked.length < 2) return { problem: 'Tick at least two people, or switch to One Person.' };
+    var charges = readCharges();
+    if (charges.problem) return charges;
+    return {
+      many: {
+        name: el('new-batch-name').value.trim() || charges.lines[0].what,
+        affiliate: el('new-affiliate').value,
+        people: picked,
+        template: {
+          id: 'NEW', player: '', parent: '', email: '', affiliate: el('new-affiliate').value,
+          registration: el('new-registration').value, lines: charges.lines,
+          due: el('new-due').value, status: 'draft', note: el('new-note').value.trim(), events: []
+        }
+      }
+    };
+  };
+  var fail = function (text) {
+    el('new-error').textContent = text;
+    el('new-error').hidden = false;
+  };
+  var resetNew = function () {
+    el('new-form').reset();
+    el('new-lines').textContent = '';
+    addLine('', '');
+    renderTotal();
+    el('new-other').hidden = true;
+    el('new-error').hidden = true;
+    el('new-form-card').hidden = false;
+    el('new-review-card').hidden = true;
+    draft = null;
+    tick([]);
+    setMode('one');
+  };
+  var file = function (invoice, status) {
+    invoice.id = 'INV-' + nextNumber;
+    nextNumber += 1;
+    invoice.status = status;
+    if (status === 'sent') invoice.events.push(['Emailed to ' + invoice.email, 'Nov 20, 2026']);
+    invoices.unshift(invoice);
+    return invoice;
+  };
+  // A batch makes one invoice per person, each with its own number and pay link.
+  var fileBatch = function (many, status) {
+    var batch = { id: 'BATCH-' + nextBatch, name: many.name, affiliate: many.affiliate };
+    nextBatch += 1;
+    batches.unshift(batch);
+    var made = many.people.map(function (person) {
+      var invoice = JSON.parse(JSON.stringify(many.template));
+      invoice.player = person[0];
+      invoice.parent = person[1];
+      invoice.email = emailFor(person[1]);
+      invoice.batch = batch.id;
+      invoice.id = 'INV-' + nextNumber;
+      nextNumber += 1;
+      invoice.status = status;
+      invoice.events = [['Created in a batch by Addison M.', 'Nov 20, 2026']];
+      if (status === 'sent') invoice.events.push(['Emailed to ' + invoice.email, 'Nov 20, 2026']);
+      return invoice;
+    });
+    invoices = made.concat(invoices);
+    return batch;
+  };
+  el('new-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var read = readDraft();
+    if (read.problem) return fail(read.problem);
+    el('new-error').hidden = true;
+    draft = read;
+    var host = el('new-review-doc');
+    host.textContent = '';
+    var preview;
+    if (read.many) {
+      var many = read.many;
+      var count = many.people.length;
+      var each = total(many.template);
+      preview = JSON.parse(JSON.stringify(many.template));
+      preview.player = many.people[0][0];
+      preview.parent = many.people[0][1];
+      preview.email = emailFor(many.people[0][1]);
+      el('new-review-title').textContent = 'Send these ' + count + ' invoices?';
+      el('new-review-lead').textContent = 'This sends ' + count + ' separate invoices of ' + money(each) + ' each, ' + money(each * count) + ' in all. Each family gets their own email and pays their own invoice by card. The money goes to ' + many.affiliate + '. On your list they show as one line: ' + many.name + '.';
+      el('new-review-people').textContent = 'Shown for ' + preview.player + '. The same invoice goes to: ' + many.people.map(function (person) { return person[0]; }).join(', ') + '.';
+      el('new-review-people').hidden = false;
+      el('new-send').textContent = 'Send ' + count + ' Invoices';
+    } else {
+      preview = JSON.parse(JSON.stringify(read.invoice));
+      el('new-review-title').textContent = 'Send this invoice?';
+      el('new-review-lead').textContent = 'This is what ' + preview.parent + ' will get at ' + preview.email + '. They pay by card online, and the money goes to ' + preview.affiliate + '.';
+      el('new-review-people').hidden = true;
+      el('new-send').textContent = 'Send Invoice';
+    }
+    preview.status = 'sent';
+    host.appendChild(buildDoc(preview));
+    el('new-form-card').hidden = true;
+    el('new-review-card').hidden = false;
+    window.scrollTo(0, 0);
+  });
+  el('new-back').addEventListener('click', function () {
+    el('new-form-card').hidden = false;
+    el('new-review-card').hidden = true;
+  });
+  // A new invoice is open, so the list has to show open ones to show it.
+  var showOpenOnes = function () {
+    el('filter-status').value = 'open';
+    el('filter-text').value = '';
+    el('filter-kind').value = '';
+    if (viewer === 'org') el('filter-affiliate').value = '';
+  };
+  var finishBatch = function (many, status) {
+    var batch = fileBatch(many, status);
+    var count = many.people.length;
+    resetNew();
+    showOpenOnes();
+    show('list');
+    banner(status === 'sent'
+      ? 'Sent ' + count + ' invoices of ' + money(total(many.template)) + ' each. They show as one line: ' + batch.name + '.'
+      : 'Saved ' + count + ' invoices as a draft batch: ' + batch.name + '. Nothing was sent.');
+    openBatch(batch.id, false);
+  };
+  el('new-send').addEventListener('click', function () {
+    if (!draft) return;
+    if (draft.many) return finishBatch(draft.many, 'sent');
+    var sent = file(draft.invoice, 'sent');
+    resetNew();
+    showOpenOnes();
+    show('list');
+    banner('Sent ' + sent.id + ' for ' + money(total(sent)) + ' to ' + sent.email + '.');
+    openDetail(sent.id, false);
+  });
+  el('new-save-draft').addEventListener('click', function () {
+    var read = readDraft();
+    if (read.problem) return fail(read.problem);
+    if (read.many) return finishBatch(read.many, 'draft');
+    var saved = file(read.invoice, 'draft');
+    resetNew();
+    showOpenOnes();
+    show('list');
+    banner('Saved ' + saved.id + ' as a draft. Nothing was sent.');
+  });
+
+  // ---- screen 3: from a ticket change ----------------------------------------------
+  el('ticket-send').addEventListener('change', function () {
+    var sending = el('ticket-send').checked;
+    el('ticket-yes').textContent = sending ? 'Yes, Change Ticket And Send Invoice' : 'Yes, Change Ticket';
+    el('ticket-send-hint').textContent = sending
+      ? 'It goes to dana.hartwell@example.com and is paid to CBU Tampa. Leave this off to collect it yourself.'
+      : 'No invoice is sent. The $50.00 still shows as owed, and you can send an invoice later from Invoices.';
+  });
+  el('ticket-yes').addEventListener('click', function () {
+    var sending = el('ticket-send').checked;
+    if (sending && !ticketInvoiceId) {
+      var created = file({
+        id: 'NEW', player: 'Micah Hartwell', parent: 'Dana Hartwell', email: 'dana.hartwell@example.com', affiliate: 'CBU Tampa',
+        registration: 'Fall Tryout 2026', lines: [{ what: 'Ticket change: Pitcher Only to Position Player & Pitcher', cents: 5000 }],
+        due: '2026-11-27', status: 'draft', note: '', events: [['Created from a ticket change by Addison M.', 'Nov 20, 2026']]
+      }, 'sent');
+      ticketInvoiceId = created.id;
+    }
+    el('ticket-confirm-card').hidden = true;
+    el('ticket-result-card').hidden = false;
+    el('ticket-result-lead').textContent = sending
+      ? 'The ticket is changed and the invoice is in the family\'s inbox. Their bar stops short until they pay it.'
+      : 'The ticket is changed. No invoice was sent, so the $50.00 waits here until you collect it or send one.';
+    el('ticket-status-line').textContent = sending ? 'Invoice sent Nov 20' : 'No invoice sent';
+    banner(sending
+      ? 'Changed Micah Hartwell\'s ticket. Invoice ' + ticketInvoiceId + ' for $50.00 was emailed to dana.hartwell@example.com.'
+      : 'Changed Micah Hartwell\'s ticket. $50.00 shows as owed.');
+  });
+
+  // ---- screen 4: the family ----------------------------------------------------------
+  var familyInvoice = function () {
+    return (ticketInvoiceId && find(ticketInvoiceId)) || {
+      id: 'INV-1007', player: 'Micah Hartwell', parent: 'Dana Hartwell', email: 'dana.hartwell@example.com', affiliate: 'CBU Tampa',
+      registration: 'Fall Tryout 2026', lines: [{ what: 'Ticket change: Pitcher Only to Position Player & Pitcher', cents: 5000 }],
+      due: '2026-11-27', status: 'sent', note: '', events: []
+    };
+  };
+  var renderFamily = function () {
+    var invoice = familyInvoice();
+    var host = el('family-doc');
+    host.textContent = '';
+    host.appendChild(buildDoc(invoice));
+    var paid = invoice.status === 'paid';
+    el('family-unpaid').hidden = paid;
+    el('family-paid').hidden = !paid;
+  };
+  el('family-open').addEventListener('click', function () {
+    el('family-pay').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  el('family-pay-button').addEventListener('click', function () {
+    var invoice = familyInvoice();
+    invoice.status = 'paid';
+    invoice.events.push(['Paid by card', 'Nov 20, 2026']);
+    if (!find(invoice.id)) invoices.unshift(invoice);
+    ticketInvoiceId = invoice.id;
+    renderFamily();
+    // The registration's Financials follow: the bar fills and the row reads Paid.
+    el('ticket-received').textContent = '$181.00';
+    el('ticket-progress').value = 181;
+    el('ticket-owed').textContent = '$0.00';
+    el('ticket-status').textContent = 'Paid';
+    el('ticket-status').className = BADGE.success;
+    el('ticket-status-line').textContent = 'Invoice paid Nov 20';
+    banner('The family paid ' + invoice.id + '. It now reads Paid on Invoices and on the registration\'s Financials.');
+  });
+
+  resetNew();
+  renderRows();
+})();
+</script>
+
+</body>
+</html>
