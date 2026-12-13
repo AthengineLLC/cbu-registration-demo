@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tryout Coaches - CBU app piece</title>
+<title>Tryout Staff - CBU app piece</title>
 
 <!--
   This links the real athengine stylesheet. Every class you use from
@@ -73,7 +73,7 @@
   }
   .job-legend dd { margin: 2px 0 0; color: var(--muted); }
 
-  /* job-check: one job tick box in the coaches table. The whole cell is the tap target,
+  /* job-check: one tick box in the tryout staff table. The whole cell is the tap target,
      so a director can run down a column quickly. The change saves as it is made. */
   .job-check {
     display: inline-flex;
@@ -93,9 +93,9 @@
      only shows on a phone, where the header is gone. */
   .job-check__name { display: none; }
 
-  /* job-table: the coaches table. On a phone each coach is a card and the four job
-     boxes sit two by two under the name, each with its name beside it, so a director
-     can still run down the list with a thumb. */
+  /* job-table: the tryout staff table. On a phone each person is a card: the Invited As
+     pick takes a full row, and the four boxes sit two by two under it, each with its
+     name beside it, so a director can still run down the list with a thumb. */
   @media (max-width: 600px) {
     .job-table > tbody > tr.job-row {
       display: grid;
@@ -116,12 +116,17 @@
     }
   }
 
+  /* role-pick: the Invited As pick in a person's row. Small enough to sit in a table
+     cell, and full width in the phone card. */
+  .role-pick { min-width: 0; width: 100%; max-width: 13rem; }
+  @media (max-width: 600px) { .role-pick { max-width: none; } }
+
   /* saved-flag: the quiet "Saved" that shows on a row right after a tick, in place of a
      Save button. */
   .saved-flag { color: var(--green); font-weight: 600; font-size: 0.86rem; white-space: nowrap; }
 
   /* notice-strip: a heads-up with one action, between the page tabs and the table.
-     Here: coaches whose jobs changed and have not been emailed yet. */
+     Here: people whose invite changed and have not been emailed yet. */
   .notice-strip {
     display: flex;
     flex-wrap: wrap;
@@ -137,8 +142,9 @@
   }
   .notice-strip p { margin: 0; min-width: 0; }
 
-  /* import-panel: paste a list of emails, choose the jobs, review who matched, add them.
-     Opens in place under the button that asked. */
+  /* import-panel: a form that opens in place under the button that asked. Used twice:
+     Invite Someone (one person by name and email) and Import A List (paste emails,
+     review who matched, add them). */
   .import-panel {
     display: grid;
     gap: 16px;
@@ -149,6 +155,12 @@
   }
   .import-panel > * { min-width: 0; }
   .import-panel__jobs { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .import-panel__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px 16px;
+  }
+  .import-panel__fields > * { min-width: 0; }
   .import-panel__review { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .import-panel__review li {
     display: flex;
@@ -175,7 +187,7 @@
        lets one file show it as two different people. The chips reuse the app's
        reg-signups-filter classes. -->
   <div class="proto-guide">
-    <p><strong>Tryout Coaches.</strong> A new tab on a tryout in Registration Management. Every coach at the tryout's affiliate starts with Check-in. A director gives out the other jobs by ticking boxes, and every tick saves on its own. Send Email tells the coaches. Made-up people.</p>
+    <p><strong>Tryout Staff.</strong> A new tab on a tryout in Registration Management. A director invites each person as a Coach, as Tryout Staff (a parent or volunteer) or as Director Of Tryout, then ticks their jobs. Tryout staff see no family contacts unless a director ticks View Contacts. Every change saves on its own. Send Email tells them. Made-up people.</p>
     <div class="reg-signups-filter proto-guide__tabs" role="group" aria-label="Who is looking at the page">
       <button class="reg-signups-filter-link is-active" type="button" data-viewer="org" aria-pressed="true">See It As An Organizational Director</button>
       <button class="reg-signups-filter-link" type="button" data-viewer="affiliate" aria-pressed="false">See It As A CBU Tampa Director</button>
@@ -196,7 +208,7 @@
     </div>
   </header>
 
-  <!-- The registration's own tab row (RegistrationPageTabs), with one new tab: Coaches. -->
+  <!-- The registration's own tab row (RegistrationPageTabs), with one new tab: Tryout Staff. -->
   <div class="ui-tab-row" role="tablist" aria-label="Registration pages">
     <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Registration</button>
     <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Registrants</button>
@@ -204,7 +216,7 @@
     <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Comms</button>
     <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Financials</button>
     <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Coupon Codes</button>
-    <button class="ui-tab-chip is-active" type="button" role="tab" aria-selected="true">Coaches</button>
+    <button class="ui-tab-chip is-active" type="button" role="tab" aria-selected="true">Tryout Staff</button>
   </div>
 
   <p class="status-message status-success" id="banner" role="status" hidden></p>
@@ -212,26 +224,26 @@
   <div class="reg-signups-stats">
     <div class="ui-stat-tile ui-stat-tile--success">
       <span class="ui-stat-tile__value" id="tile-with">0</span>
-      <span class="ui-stat-tile__label">With a job</span>
+      <span class="ui-stat-tile__label">Invited</span>
       <span class="ui-stat-tile__delta">can open this tryout</span>
     </div>
     <div class="ui-stat-tile ui-stat-tile--neutral">
-      <span class="ui-stat-tile__value" id="tile-without">0</span>
-      <span class="ui-stat-tile__label">No job yet</span>
-      <span class="ui-stat-tile__delta">cannot see this tryout</span>
+      <span class="ui-stat-tile__value" id="tile-contacts">0</span>
+      <span class="ui-stat-tile__label">Tryout staff with contacts</span>
+      <span class="ui-stat-tile__delta">a director approved View Contacts</span>
     </div>
     <div class="ui-stat-tile ui-stat-tile--neutral">
       <span class="ui-stat-tile__value" id="tile-untold">0</span>
       <span class="ui-stat-tile__label">Not notified</span>
-      <span class="ui-stat-tile__delta">have a job and no email about it yet</span>
+      <span class="ui-stat-tile__delta">invited and no email about it yet</span>
     </div>
   </div>
 
   <!-- NEW COMPONENT: notice-strip
-       A heads-up with one action. Jobs save on every tick, so the email is its own step
-       (Addison, 2026-12-12: "lets do a send email button"): one email per coach with all
-       their jobs, sent when the director is done ticking. Each row says Not notified in
-       red until then, and Notified in green after. -->
+       A heads-up with one action. Changes save on every tick, so the email is its own
+       step (Addison, 2026-12-12: "lets do a send email button"): one email per person
+       with what they were invited as and their jobs, sent when the director is done.
+       Each row says Not notified in red until then, and Notified in green after. -->
   <div class="notice-strip" id="untold-strip" hidden>
     <p id="untold-text"></p>
     <button class="ui-button ui-button--primary ui-button--sm" type="button" id="email-now">Send Email</button>
@@ -242,34 +254,43 @@
     <!-- NEW COMPONENT: card-heading
          A title and one quiet line at the top of a list card. -->
     <div class="card-heading">
-      <h2>Jobs For This Tryout</h2>
-      <p>Every coach at this affiliate starts with Check-in. Tick a box and it is saved. A coach with no box ticked cannot see this tryout. Every job sees the players and their registration details. No job sees money.</p>
+      <h2>Who Works This Tryout</h2>
+      <p>Pick what each person is invited as, then tick their jobs. Every change is saved as you make it. Someone who is not invited cannot see this tryout. Nobody here sees money.</p>
     </div>
 
     <!-- NEW COMPONENT: job-legend
-         What each job lets a person do on this tryout, one short line each. -->
-    <dl class="job-legend">
+         What each invite and each job lets a person do on this tryout, one short line
+         each. Used twice: the three ways to be invited, then the jobs. -->
+    <dl class="job-legend" aria-label="Invited as">
+      <div><dt>Coach</dt><dd>Sees the players and their family contacts. Does the jobs you tick.</dd></div>
+      <div><dt>Tryout Staff</dt><dd>A parent or volunteer. Sees player names and jersey numbers only. No family contacts unless you tick View Contacts.</dd></div>
+      <div><dt>Director Of Tryout</dt><dd>Does every job, sees contacts, and sends Comms to staff and families.</dd></div>
+    </dl>
+    <dl class="job-legend" aria-label="Jobs">
       <div><dt>Check-in</dt><dd>Checks players in on the day.</dd></div>
-      <div><dt>Data Input</dt><dd>Enters testing numbers for players at the tryout.</dd></div>
-      <div><dt>Evaluator</dt><dd>Rates players.</dd></div>
-      <div><dt>Tryout Director</dt><dd>Does all of it, and sends Comms to coaches and families.</dd></div>
+      <div><dt>Data Input</dt><dd>Records players' testing numbers. A coach or tryout staff.</dd></div>
+      <div><dt>Evaluator</dt><dd>Rates players. Coaches only.</dd></div>
+      <div><dt>View Contacts</dt><dd>Lets tryout staff see family phone numbers and emails, to fix a problem at check-in.</dd></div>
     </dl>
 
     <!-- NEW COMPONENT: filter-stack
          The search, the chips and the other-affiliates tick box, stacked above the table. -->
     <div class="filter-stack">
-      <div class="ui-filter-bar reg-financials-search" role="search" aria-label="Filter coaches">
+      <div class="ui-filter-bar reg-financials-search" role="search" aria-label="Filter people">
         <label class="ui-field">
           <span class="ui-field__label">Search by name or email</span>
           <input class="ui-input" id="filter-text" type="search" placeholder="e.g. Sample or tampa">
         </label>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" id="open-invite">Invite Someone</button>
         <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="open-import">Import A List</button>
       </div>
 
-      <nav class="reg-signups-filter" aria-label="Filter coaches by job">
+      <nav class="reg-signups-filter" aria-label="Filter people by what they are invited as">
         <button class="reg-signups-filter-link is-active" type="button" data-show="all">Everyone</button>
-        <button class="reg-signups-filter-link" type="button" data-show="with">Has A Job</button>
-        <button class="reg-signups-filter-link" type="button" data-show="without">No Job Yet</button>
+        <button class="reg-signups-filter-link" type="button" data-show="coach">Coaches</button>
+        <button class="reg-signups-filter-link" type="button" data-show="staff">Tryout Staff</button>
+        <button class="reg-signups-filter-link" type="button" data-show="director">Directors Of Tryout</button>
+        <button class="reg-signups-filter-link" type="button" data-show="none">Not Invited</button>
         <button class="reg-signups-filter-link" type="button" data-show="untold">Not Notified</button>
       </nav>
 
@@ -278,58 +299,106 @@
         <input class="ui-checkbox__input" type="checkbox" id="others-toggle">
         <span class="ui-checkbox__label">Also show coaches from other affiliates</span>
       </label>
-      <p class="ui-field__hint" id="others-note" hidden>An affiliate director gives jobs to their own affiliate's coaches. An organizational director can add coaches from other affiliates.</p>
+      <p class="ui-field__hint" id="others-note" hidden>An affiliate director invites their own affiliate's coaches, and any parent or volunteer. An organizational director can also invite coaches from other affiliates.</p>
 
-      <nav class="reg-signups-filter" aria-label="Filter coaches by affiliate" id="affiliate-chips" hidden></nav>
+      <nav class="reg-signups-filter" aria-label="Filter people by affiliate" id="affiliate-chips" hidden></nav>
     </div>
 
     <!-- NEW COMPONENT: import-panel
-         Mass import: paste emails, choose jobs, review who matched, add them. Opens in
-         place. It never makes a new coach login; an email with no coach is listed so the
-         director can add that coach in Coach Management first. -->
+         A form that opens in place. Here: invite one person who is not a coach on the
+         list, a parent or a volunteer, by name and email. Addison, 2026-12-12: "When we
+         invite someone to a tryout we have to select what we are inviting as." -->
+    <div class="import-panel" id="invite-panel" hidden>
+      <div class="card-heading">
+        <h2>Invite Someone</h2>
+        <p>For a parent or volunteer who is not on the list. If the email already has a login, that login gets the tryout. If not, they get an invite that opens only this tryout.</p>
+      </div>
+      <div class="import-panel__fields">
+        <label class="ui-field">
+          <span class="ui-field__label">Name</span>
+          <input class="ui-input" id="invite-name" type="text" autocomplete="off">
+        </label>
+        <label class="ui-field">
+          <span class="ui-field__label">Email</span>
+          <input class="ui-input" id="invite-email" type="email" autocomplete="off" placeholder="name@example.com">
+        </label>
+        <label class="ui-field">
+          <span class="ui-field__label">Invite as</span>
+          <select class="ui-select" id="invite-role">
+            <option value="staff">Tryout Staff</option>
+            <option value="director">Director Of Tryout</option>
+          </select>
+          <span class="ui-field__hint">A coach is added in Coach Management first, then invited from the list.</span>
+        </label>
+      </div>
+      <fieldset class="ui-fieldset" id="invite-jobs-set">
+        <legend class="ui-fieldset__legend">Their jobs</legend>
+        <div class="import-panel__jobs" id="invite-jobs"></div>
+      </fieldset>
+      <p class="ui-field__error" id="invite-error" role="alert" hidden></p>
+      <div class="button-row">
+        <button class="ui-button ui-button--primary" type="button" id="invite-add">Invite</button>
+        <button class="ui-button ui-button--tertiary" type="button" data-close-panels>Cancel</button>
+      </div>
+    </div>
+
+    <!-- The same import-panel, for mass import: paste emails, choose what they are
+         invited as and their jobs, review who matched, add them. -->
     <div class="import-panel" id="import-panel" hidden>
       <div class="card-heading">
         <h2>Import A List</h2>
-        <p>Paste coach emails, one per line or with commas. They get the jobs you tick.</p>
+        <p>Paste emails, one per line or with commas. Everyone on the list is invited the same way, with the jobs you tick.</p>
       </div>
       <label class="ui-field">
-        <span class="ui-field__label">Coach emails</span>
-        <textarea class="ui-textarea" id="import-emails" rows="4" placeholder="coach@example.com"></textarea>
+        <span class="ui-field__label">Emails</span>
+        <textarea class="ui-textarea" id="import-emails" rows="4" placeholder="name@example.com"></textarea>
       </label>
-      <fieldset class="ui-fieldset">
+      <div class="import-panel__fields">
+        <label class="ui-field">
+          <span class="ui-field__label">Invite them as</span>
+          <select class="ui-select" id="import-role">
+            <option value="coach">Coach</option>
+            <option value="staff">Tryout Staff</option>
+            <option value="director">Director Of Tryout</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="ui-fieldset" id="import-jobs-set">
         <legend class="ui-fieldset__legend">Give them these jobs</legend>
         <div class="import-panel__jobs" id="import-jobs"></div>
       </fieldset>
       <p class="ui-field__error" id="import-error" role="alert" hidden></p>
       <div class="button-row" id="import-step-one">
         <button class="ui-button ui-button--primary" type="button" id="import-review">Review</button>
-        <button class="ui-button ui-button--tertiary" type="button" data-close-import>Cancel</button>
+        <button class="ui-button ui-button--tertiary" type="button" data-close-panels>Cancel</button>
       </div>
       <div id="import-step-two" hidden>
         <ul class="import-panel__review" id="import-list"></ul>
         <div class="button-row">
           <button class="ui-button ui-button--primary" type="button" id="import-confirm">Add</button>
           <button class="ui-button ui-button--secondary" type="button" id="import-back">Back</button>
-          <button class="ui-button ui-button--tertiary" type="button" data-close-import>Cancel</button>
+          <button class="ui-button ui-button--tertiary" type="button" data-close-panels>Cancel</button>
         </div>
       </div>
     </div>
 
     <p class="ui-count-badge" id="count-line"></p>
 
-    <!-- NEW COMPONENT: job-table, job-check, saved-flag
-         One row per coach, one tick box per job. A tick saves at once and the row says
-         Saved; there is no Save button. On a phone the boxes sit two by two in the
-         coach's card. Nothing in the cheatsheet has a table of tick boxes. -->
-    <table class="ui-data-table ui-data-table--zebra ui-data-table--stacked job-table" aria-label="Coaches and their jobs for this tryout">
+    <!-- NEW COMPONENT: job-table, job-check, role-pick, saved-flag
+         One row per person. Invited As is a pick (Coach, Tryout Staff, Director Of
+         Tryout), then one tick box per job and one for View Contacts. A change saves at
+         once and the row says Saved; there is no Save button. On a phone the pick takes
+         a row and the boxes sit two by two in the person's card. Nothing in the
+         cheatsheet has a table of tick boxes. -->
+    <table class="ui-data-table ui-data-table--zebra ui-data-table--stacked job-table" aria-label="People and their jobs for this tryout">
       <thead class="ui-data-table__head">
         <tr>
-          <th scope="col" class="ui-data-table__th">Coach</th>
-          <th scope="col" class="ui-data-table__th">Affiliate</th>
+          <th scope="col" class="ui-data-table__th">Person</th>
+          <th scope="col" class="ui-data-table__th">Invited As</th>
           <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Check-in</th>
           <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Data Input</th>
           <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Evaluator</th>
-          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Tryout Director</th>
+          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">View Contacts</th>
           <th scope="col" class="ui-data-table__th"><span class="sr-only">Saved</span></th>
         </tr>
       </thead>
@@ -345,35 +414,61 @@
 </main>
 
 <script>
-  // Prototype only. Made-up people. Every tick changes this list in memory, the way the
+  // Prototype only. Made-up people. Every change edits this list in memory, the way the
   // app would save it, and the page redraws from it.
-  const JOBS = [
+  //
+  // Addison, 2026-12-12: "There are many roles at a tryout. Some people won't be
+  // coaches ... When we invite someone to a tryout we have to select what we are
+  // inviting as. A coach. Tryout staff (like a parent or volunteer). Director of tryout."
+  const ROLES = [
+    { key: 'coach', label: 'Coach' },
+    { key: 'staff', label: 'Tryout Staff' },
+    { key: 'director', label: 'Director Of Tryout' }
+  ];
+  const roleLabel = (key) => ROLES.find((role) => role.key === key)?.label ?? 'Not invited';
+  // The tick boxes. Evaluator is a coach's job. "Metric recorders can be tryout staff or
+  // coaches", so Data Input is open to both. View Contacts is the approval a director
+  // gives tryout staff: "All non coaches should not see any contact info ... unless we
+  // approve it."
+  const BOXES = [
     { key: 'checkin', label: 'Check-in' },
     { key: 'data', label: 'Data Input' },
     { key: 'eval', label: 'Evaluator' },
-    { key: 'director', label: 'Tryout Director' }
+    { key: 'contacts', label: 'View Contacts' }
   ];
+  const JOB_KEYS = ['checkin', 'data', 'eval'];
   const HOME = 'CBU Tampa';
-  // Addison, 2026-12-12: "start every coach as a check in at least." A coach at the
-  // tryout's own affiliate starts with Check-in; a director can still untick it. A coach
-  // from another affiliate starts with nothing.
-  const person = (id, name, email, phone, affiliate, jobs = [], isDirector = false, notified = false) => ({
-    id, name, email, phone, affiliate, isDirector, notified,
-    jobs: new Set(affiliate === HOME && !isDirector ? ['checkin', ...jobs] : jobs)
-  });
+  // kind is who they are in the club: coach, director, parent (has a family login) or
+  // helper (no login yet). role is what they are invited to this tryout as, or null.
+  // "start every coach as a check in at least": a coach at the tryout's own affiliate
+  // starts invited as a Coach with Check-in. Everyone else starts not invited.
+  const person = (id, name, email, phone, affiliate, kind, role = null, jobs = [], notified = false) => {
+    const startsIn = kind === 'coach' && affiliate === HOME;
+    return {
+      id, name, email, phone, affiliate, kind, notified,
+      role: role ?? (startsIn ? 'coach' : null),
+      jobs: new Set(startsIn ? ['checkin', ...jobs] : jobs)
+    };
+  };
   const people = [
-    person('p1', 'Pat Sample', 'pat.sample@example.com', '(555) 010-0101', HOME, [], true),
-    person('p2', 'Alex Example', 'alex.example@example.com', '(555) 010-0102', HOME, ['eval'], false, true),
-    person('p3', 'Jamie Sample', 'jamie.sample@example.com', '(555) 010-0103', HOME),
-    person('p4', 'Casey Example', 'casey.example@example.com', '(555) 010-0104', HOME),
-    person('p5', 'Riley Sample', 'riley.sample@example.com', '(555) 010-0105', HOME, ['data', 'eval'], false, true),
-    person('p6', 'Morgan Example', 'morgan.example@example.com', '(555) 010-0106', HOME),
-    person('p7', 'Drew Sample', 'drew.sample@example.com', '(555) 010-0107', HOME),
-    person('p8', 'Quinn Example', 'quinn.example@example.com', '(555) 010-0108', 'CBU Orlando', ['eval'], false, true),
-    person('p9', 'Parker Sample', 'parker.sample@example.com', '(555) 010-0109', 'CBU Orlando'),
-    person('p10', 'Taylor Example', 'taylor.example@example.com', '(555) 010-0110', 'CBU Orlando', [], true),
-    person('p11', 'Jordan Sample', 'jordan.sample@example.com', '(555) 010-0111', 'CBU Jacksonville'),
-    person('p12', 'Avery Example', 'avery.example@example.com', '(555) 010-0112', 'CBU Jacksonville')
+    person('p1', 'Pat Sample', 'pat.sample@example.com', '(555) 010-0101', HOME, 'director'),
+    person('p2', 'Alex Example', 'alex.example@example.com', '(555) 010-0102', HOME, 'coach', 'coach', ['eval'], true),
+    person('p3', 'Jamie Sample', 'jamie.sample@example.com', '(555) 010-0103', HOME, 'coach'),
+    person('p4', 'Casey Example', 'casey.example@example.com', '(555) 010-0104', HOME, 'coach'),
+    person('p5', 'Riley Sample', 'riley.sample@example.com', '(555) 010-0105', HOME, 'coach', 'coach', ['data', 'eval'], true),
+    person('p6', 'Morgan Example', 'morgan.example@example.com', '(555) 010-0106', HOME, 'coach'),
+    person('p13', 'Sam Volunteer', 'sam.volunteer@example.com', '(555) 010-0113', HOME, 'parent', 'staff', ['checkin'], true),
+    person('p14', 'Robin Helper', 'robin.helper@example.com', '(555) 010-0114', HOME, 'parent', 'staff', ['checkin', 'contacts'], true),
+    person('p15', 'Dana Recorder', 'dana.recorder@example.com', '(555) 010-0115', HOME, 'helper', 'staff', ['data']),
+    person('p8', 'Quinn Example', 'quinn.example@example.com', '(555) 010-0108', 'CBU Orlando', 'coach', 'coach', ['eval'], true),
+    person('p9', 'Parker Sample', 'parker.sample@example.com', '(555) 010-0109', 'CBU Orlando', 'coach'),
+    person('p10', 'Taylor Example', 'taylor.example@example.com', '(555) 010-0110', 'CBU Orlando', 'director'),
+    person('p11', 'Jordan Sample', 'jordan.sample@example.com', '(555) 010-0111', 'CBU Jacksonville', 'coach'),
+    person('p12', 'Avery Example', 'avery.example@example.com', '(555) 010-0112', 'CBU Jacksonville', 'coach')
+  ];
+  // Family logins the club already has. Invite Someone finds these by email.
+  const familyLogins = [
+    { name: 'Lee Parent', email: 'lee.parent@example.com', phone: '(555) 010-0120' }
   ];
 
   const state = {
@@ -391,20 +486,45 @@
     String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-  // A director of the tryout's own affiliate is always in, with every job.
-  const alwaysIn = (who) => who.isDirector && who.affiliate === HOME;
-  const hasJob = (who) => alwaysIn(who) || who.jobs.size > 0;
-  // Tryout Director does all of it, so the other three read as ticked and cannot be unticked.
-  const holds = (who, job) => alwaysIn(who) || who.jobs.has('director') || who.jobs.has(job);
-  const locked = (who, job) => alwaysIn(who) || (job !== 'director' && who.jobs.has('director'));
-  // Has a job and has not had the email about it. A director who is always in needs none.
-  const untold = (who) => !alwaysIn(who) && who.jobs.size > 0 && !who.notified;
+  // A director of the tryout's own affiliate is always in, as Director Of Tryout.
+  const alwaysIn = (who) => who.kind === 'director' && who.affiliate === HOME;
+  const roleOf = (who) => (alwaysIn(who) ? 'director' : who.role);
+  const invited = (who) => roleOf(who) !== null;
+  const isClubStaff = (who) => who.kind === 'coach' || who.kind === 'director';
+  // Only a coach or director of the club can be invited as a Coach.
+  const rolesFor = (who) => ROLES.filter((role) => role.key !== 'coach' || isClubStaff(who));
 
-  // Who is on the list at all: the tryout's own affiliate always; another affiliate's
-  // coach when they already hold a job here, or when the director asked to see them.
+  // Is this box ticked for this person, and can it be changed?
+  function holds(who, box) {
+    const role = roleOf(who);
+    if (role === null) return false;
+    if (role === 'director') return true;
+    if (box === 'contacts') return role === 'coach' || who.jobs.has('contacts');
+    if (box === 'eval' && role === 'staff') return false;
+    return who.jobs.has(box);
+  }
+  function locked(who, box) {
+    const role = roleOf(who);
+    if (role === 'director') return true;
+    if (box === 'contacts' && role === 'coach') return true;
+    if (box === 'eval' && role === 'staff') return true;
+    return false;
+  }
+  const lockedWhy = (who, box) => {
+    const role = roleOf(who);
+    if (role === 'director') return 'A director of tryout does all of it';
+    if (box === 'contacts') return 'A coach always sees family contacts';
+    return 'Evaluator is for coaches';
+  };
+  // Invited and has not had the email about it. A director who is always in needs none.
+  const untold = (who) => !alwaysIn(who) && invited(who) && !who.notified;
+  const staffWithContacts = (who) => roleOf(who) === 'staff' && who.jobs.has('contacts');
+
+  // Who is on the list at all: the tryout's own affiliate's coaches and directors, and
+  // anyone invited. Another affiliate's coach shows when the director asked to see them.
   function onList(who) {
+    if (invited(who)) return true;
     if (who.affiliate === HOME) return true;
-    if (who.jobs.size > 0) return true;
     return state.viewer === 'org' && state.others;
   }
 
@@ -412,8 +532,8 @@
     const text = state.text.trim().toLowerCase();
     return people.filter((who) => {
       if (!onList(who)) return false;
-      if (state.show === 'with' && !hasJob(who)) return false;
-      if (state.show === 'without' && hasJob(who)) return false;
+      if (['coach', 'staff', 'director'].includes(state.show) && roleOf(who) !== state.show) return false;
+      if (state.show === 'none' && invited(who)) return false;
       if (state.show === 'untold' && !untold(who)) return false;
       if (state.others && state.affiliate !== 'all' && who.affiliate !== state.affiliate) return false;
       if (text && !`${who.name} ${who.email}`.toLowerCase().includes(text)) return false;
@@ -421,29 +541,41 @@
     });
   }
 
+  const KIND_TAGS = {
+    coach: '',
+    director: '<span class="ui-badge ui-badge--neutral ui-badge--sm">Director</span>',
+    parent: '<span class="ui-badge ui-badge--neutral ui-badge--sm">Parent</span>',
+    helper: '<span class="ui-badge ui-badge--neutral ui-badge--sm">New, no login yet</span>'
+  };
+
   function draw() {
     const listed = people.filter(onList);
     const rows = visible();
     $('coach-rows').innerHTML = rows
       .map((who) => {
-        const boxes = JOBS.map((job) => {
-          const isOn = holds(who, job.key);
-          const isLocked = locked(who, job.key);
+        const role = roleOf(who);
+        const pick = alwaysIn(who)
+          ? '<strong>Director Of Tryout</strong><span class="muted-line">Always in, as a director of this affiliate</span>'
+          : `<select class="ui-select role-pick" data-role-for="${who.id}" aria-label="Invited as, for ${escapeHtml(who.name)}">
+              <option value="" ${role === null ? 'selected' : ''}>Not invited</option>
+              ${rolesFor(who)
+                .map((entry) => `<option value="${entry.key}" ${role === entry.key ? 'selected' : ''}>${entry.label}</option>`)
+                .join('')}
+            </select>`;
+        const boxes = BOXES.map((box) => {
+          const isOn = holds(who, box.key);
+          const isLocked = locked(who, box.key);
+          const title = isLocked ? ` title="${lockedWhy(who, box.key)}"` : '';
           return `<td class="ui-data-table__td ui-data-table__cell--center job-cell">
-            <label class="job-check">
-              <input type="checkbox" data-person="${who.id}" data-job="${job.key}" ${isOn ? 'checked' : ''} ${isLocked ? 'disabled' : ''}
-                aria-label="${job.label} for ${escapeHtml(who.name)}">
-              <span class="job-check__name" aria-hidden="true">${job.label}</span>
+            <label class="job-check"${title}>
+              <input type="checkbox" data-person="${who.id}" data-job="${box.key}" ${isOn ? 'checked' : ''} ${isLocked ? 'disabled' : ''}
+                aria-label="${box.label} for ${escapeHtml(who.name)}">
+              <span class="job-check__name" aria-hidden="true">${box.label}</span>
             </label>
           </td>`;
         }).join('');
-        const tag = alwaysIn(who)
-          ? '<span class="ui-badge ui-badge--info ui-badge--sm">Director, always in</span>'
-          : who.isDirector
-            ? '<span class="ui-badge ui-badge--neutral ui-badge--sm">Director</span>'
-            : '';
-        // Red until the email goes, green after. Nobody with no job has anything to hear.
-        const told = alwaysIn(who) || who.jobs.size === 0
+        // Red until the email goes, green after. Someone not invited has nothing to hear.
+        const told = alwaysIn(who) || !invited(who)
           ? ''
           : who.notified
             ? '<span class="ui-badge ui-badge--success ui-badge--sm">Notified</span>'
@@ -451,11 +583,11 @@
         const saved = state.lastSaved === who.id ? '<span class="saved-flag" role="status">Saved</span>' : '';
         return `<tr class="ui-data-table__row job-row">
           <td class="ui-data-table__td ui-data-table__td--lead">
-            <strong>${escapeHtml(who.name)}</strong> ${tag} ${told}
+            <strong>${escapeHtml(who.name)}</strong> ${KIND_TAGS[who.kind]} ${told}
             <span class="muted-line">${escapeHtml(who.email)}</span>
-            <span class="muted-line">${escapeHtml(who.phone)}</span>
+            <span class="muted-line">${escapeHtml(who.phone)}${who.phone ? ', ' : ''}${escapeHtml(who.affiliate)}</span>
           </td>
-          <td class="ui-data-table__td" data-label="Affiliate">${escapeHtml(who.affiliate)}</td>
+          <td class="ui-data-table__td" data-label="Invited As">${pick}</td>
           ${boxes}
           <td class="ui-data-table__td">${saved}</td>
         </tr>`;
@@ -467,13 +599,13 @@
         ? `Showing all ${plural(listed.length, 'person', 'people')}`
         : `Showing ${rows.length} of ${plural(listed.length, 'person', 'people')}`;
 
-    $('tile-with').textContent = listed.filter(hasJob).length;
-    $('tile-without').textContent = listed.filter((who) => !hasJob(who)).length;
+    $('tile-with').textContent = listed.filter(invited).length;
+    $('tile-contacts').textContent = people.filter(staffWithContacts).length;
     const waiting = people.filter(untold).length;
     $('tile-untold').textContent = waiting;
     $('untold-strip').hidden = waiting === 0;
     $('untold-text').textContent =
-      `${plural(waiting, 'coach has', 'coaches have')} not been notified. Send Email gives each one a single email with their jobs and a link to this tryout.`;
+      `${plural(waiting, 'person has', 'people have')} not been notified. Send Email gives each one a single email with what they are invited as, their jobs and a link to this tryout.`;
 
     const isOrg = state.viewer === 'org';
     $('others-toggle-wrap').hidden = !isOrg;
@@ -496,13 +628,33 @@
     $('banner').hidden = false;
   }
 
-  // A tick: saved at once, no Save button. The row says Saved, and the coach joins the
-  // "not emailed yet" count.
+  // The default invite when a director ticks a box on someone not invited yet: a coach
+  // or director of the club comes in as a Coach, anyone else as Tryout Staff.
+  const defaultRole = (who) => (isClubStaff(who) ? 'coach' : 'staff');
+
+  // A change: saved at once, no Save button. The row says Saved, and the person joins
+  // the "not notified" count.
   document.addEventListener('change', (event) => {
+    const pick = event.target.closest('select[data-role-for]');
+    if (pick) {
+      const who = people.find((entry) => entry.id === pick.dataset.roleFor);
+      who.role = pick.value || null;
+      // Not invited any more: nothing is kept. Tryout staff cannot hold Evaluator.
+      if (who.role === null) who.jobs.clear();
+      if (who.role === 'staff') who.jobs.delete('eval');
+      if (who.role === 'coach') who.jobs.delete('contacts');
+      who.notified = false;
+      state.lastSaved = who.id;
+      $('banner').hidden = true;
+      draw();
+      document.querySelector(`select[data-role-for="${who.id}"]`)?.focus();
+      return;
+    }
     const box = event.target.closest('input[data-person]');
     if (!box) return;
     const who = people.find((entry) => entry.id === box.dataset.person);
-    if (box.checked) who.jobs.add(box.dataset.job);
+    if (who.role === null) who.role = defaultRole(who);
+    if (box.checked && !(box.dataset.job === 'eval' && who.role === 'staff')) who.jobs.add(box.dataset.job);
     else who.jobs.delete(box.dataset.job);
     who.notified = false;
     state.lastSaved = who.id;
@@ -525,7 +677,7 @@
     const waiting = people.filter(untold);
     waiting.forEach((who) => { who.notified = true; });
     state.lastSaved = null;
-    banner(`Emailed ${plural(waiting.length, 'coach', 'coaches')} their jobs for this tryout.`);
+    banner(`Emailed ${plural(waiting.length, 'person', 'people')} about this tryout.`);
     draw();
   });
 
@@ -557,69 +709,178 @@
       draw();
       return;
     }
-    if (event.target.closest('[data-close-import]')) closeImport();
+    if (event.target.closest('[data-close-panels]')) closePanels();
   });
 
-  // ---- Import a list ----
-  $('import-jobs').innerHTML = JOBS.map(
-    (job) => `<label class="ui-checkbox">
-      <input class="ui-checkbox__input" type="checkbox" data-import-job="${job.key}">
-      <span class="ui-checkbox__label">${job.label}</span>
-    </label>`
-  ).join('');
+  // ---- The two panels: Invite Someone, Import A List ----
+  const jobBoxes = (prefix) =>
+    BOXES.map(
+      (box) => `<label class="ui-checkbox">
+        <input class="ui-checkbox__input" type="checkbox" data-${prefix}-job="${box.key}">
+        <span class="ui-checkbox__label">${box.label}</span>
+      </label>`
+    ).join('');
+  $('invite-jobs').innerHTML = jobBoxes('invite');
+  $('import-jobs').innerHTML = jobBoxes('import');
+  const picked = (prefix) =>
+    [...document.querySelectorAll(`[data-${prefix}-job]:checked`)].map((box) => box.dataset[`${prefix}Job`]);
 
-  function closeImport() {
+  // What a pick allows: a Director Of Tryout does all of it, so the boxes go away; a
+  // Coach always sees contacts and tryout staff cannot evaluate, so those boxes are off.
+  function fitBoxes(prefix, role) {
+    $(`${prefix}-jobs-set`).hidden = role === 'director';
+    document.querySelectorAll(`[data-${prefix}-job]`).forEach((box) => {
+      const key = box.dataset[`${prefix}Job`];
+      const off = (role === 'staff' && key === 'eval') || (role === 'coach' && key === 'contacts');
+      box.disabled = off;
+      if (off) box.checked = false;
+      box.closest('label').hidden = off;
+    });
+  }
+  // The jobs a new invite carries, cleaned for what they are invited as.
+  function jobsFor(role, ticked) {
+    if (role === 'director') return [];
+    return ticked.filter((key) => !(role === 'staff' && key === 'eval') && !(role === 'coach' && key === 'contacts'));
+  }
+
+  function closePanels() {
+    $('invite-panel').hidden = true;
+    $('invite-error').hidden = true;
     $('import-panel').hidden = true;
     $('import-step-one').hidden = false;
     $('import-step-two').hidden = true;
     $('import-error').hidden = true;
   }
+  $('open-invite').addEventListener('click', () => {
+    closePanels();
+    fitBoxes('invite', $('invite-role').value);
+    $('invite-panel').hidden = false;
+    $('invite-name').focus();
+  });
+  $('invite-role').addEventListener('change', (event) => fitBoxes('invite', event.target.value));
+  $('invite-add').addEventListener('click', () => {
+    const email = $('invite-email').value.trim().toLowerCase();
+    const typedName = $('invite-name').value.trim();
+    const role = $('invite-role').value;
+    const error = $('invite-error');
+    const known = people.find((entry) => entry.email === email);
+    const family = familyLogins.find((entry) => entry.email === email);
+    let problem = '';
+    if (!email || !email.includes('@')) problem = 'Enter their email.';
+    else if (known) problem = `${known.name} is already on the list. Pick what they are invited as in their row.`;
+    else if (!family && !typedName) problem = 'Enter their name.';
+    if (problem) {
+      error.textContent = problem;
+      error.hidden = false;
+      return;
+    }
+    const who = person(
+      `n${people.length + 1}`,
+      family ? family.name : typedName,
+      email,
+      family ? family.phone : '',
+      HOME,
+      family ? 'parent' : 'helper',
+      role,
+      jobsFor(role, picked('invite'))
+    );
+    people.push(who);
+    banner(
+      family
+        ? `${who.name} already has a family login, so that login gets this tryout. Invited as ${roleLabel(role)}. Not notified yet.`
+        : `${who.name} is invited as ${roleLabel(role)}. They have no login yet, so their email will carry an invite that opens only this tryout. Not notified yet.`
+    );
+    state.lastSaved = null;
+    $('invite-name').value = '';
+    $('invite-email').value = '';
+    document.querySelectorAll('[data-invite-job]').forEach((box) => { box.checked = false; });
+    closePanels();
+    draw();
+  });
+
   $('open-import').addEventListener('click', () => {
+    closePanels();
+    fitBoxes('import', $('import-role').value);
     $('import-panel').hidden = false;
     $('import-emails').focus();
   });
+  $('import-role').addEventListener('change', (event) => fitBoxes('import', event.target.value));
   $('import-back').addEventListener('click', () => {
     $('import-step-one').hidden = false;
     $('import-step-two').hidden = true;
   });
   $('import-review').addEventListener('click', () => {
     const emails = [...new Set($('import-emails').value.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
-    const jobs = [...document.querySelectorAll('[data-import-job]:checked')].map((box) => box.dataset.importJob);
+    const role = $('import-role').value;
     const error = $('import-error');
-    if (emails.length === 0 || jobs.length === 0) {
-      error.textContent = emails.length === 0 ? 'Paste at least one email.' : 'Tick at least one job to give them.';
+    if (emails.length === 0) {
+      error.textContent = 'Paste at least one email.';
       error.hidden = false;
       return;
     }
     error.hidden = true;
-    const reach = (who) => state.viewer === 'org' || who.affiliate === HOME;
+    const reach = (who) => state.viewer === 'org' || who.affiliate === HOME || !isClubStaff(who);
+    const row = (lead, why, tone, word) =>
+      `<li><span>${lead}${why ? `<span class="muted-line">${why}</span>` : ''}</span><span class="ui-badge ui-badge--${tone} ui-badge--sm">${word}</span></li>`;
     state.importMatches = [];
     $('import-list').innerHTML = emails
       .map((email) => {
         const who = people.find((entry) => entry.email === email);
-        if (who && reach(who)) {
-          state.importMatches.push(who);
-          return `<li><span><strong>${escapeHtml(who.name)}</strong>, ${escapeHtml(who.affiliate)}</span><span class="ui-badge ui-badge--success ui-badge--sm">Found</span></li>`;
+        if (who && alwaysIn(who)) {
+          return row(`<strong>${escapeHtml(who.name)}</strong>`, 'Already in as a director of this affiliate', 'neutral', 'No change');
         }
-        const why = who ? 'Another affiliate, ask an organizational director' : 'No coach with this email, add them in Coach Management first';
-        return `<li><span>${escapeHtml(email)}<span class="muted-line">${why}</span></span><span class="ui-badge ui-badge--warning ui-badge--sm">Not added</span></li>`;
+        if (who && !reach(who)) {
+          return row(escapeHtml(email), 'A coach at another affiliate, ask an organizational director', 'warning', 'Not added');
+        }
+        if (who && role === 'coach' && !isClubStaff(who)) {
+          return row(`<strong>${escapeHtml(who.name)}</strong>`, 'Not a coach, invite them as Tryout Staff', 'warning', 'Not added');
+        }
+        if (who) {
+          state.importMatches.push({ who });
+          return row(`<strong>${escapeHtml(who.name)}</strong>, ${escapeHtml(who.affiliate)}`, '', 'success', 'Found');
+        }
+        if (role === 'coach') {
+          return row(escapeHtml(email), 'No coach with this email, add them in Coach Management first', 'warning', 'Not added');
+        }
+        const family = familyLogins.find((entry) => entry.email === email);
+        state.importMatches.push({ email, family });
+        return family
+          ? row(`<strong>${escapeHtml(family.name)}</strong>`, 'Has a family login', 'success', 'Found')
+          : row(escapeHtml(email), 'No login yet, they get an invite that opens only this tryout', 'info', 'New');
       })
       .join('');
-    $('import-confirm').textContent = `Add ${plural(state.importMatches.length, 'Coach', 'Coaches')}`;
+    $('import-confirm').textContent = `Add ${plural(state.importMatches.length, 'Person', 'People')}`;
     $('import-confirm').disabled = state.importMatches.length === 0;
     $('import-step-one').hidden = true;
     $('import-step-two').hidden = false;
   });
   $('import-confirm').addEventListener('click', () => {
-    const jobs = [...document.querySelectorAll('[data-import-job]:checked')].map((box) => box.dataset.importJob);
-    for (const who of state.importMatches) {
-      jobs.forEach((job) => who.jobs.add(job));
-      who.notified = false;
+    const role = $('import-role').value;
+    const jobs = jobsFor(role, picked('import'));
+    for (const match of state.importMatches) {
+      if (match.who) {
+        match.who.role = role;
+        match.who.jobs = new Set(jobs);
+        match.who.notified = false;
+        continue;
+      }
+      people.push(
+        person(
+          `n${people.length + 1}`,
+          match.family ? match.family.name : match.email.split('@')[0],
+          match.email,
+          match.family ? match.family.phone : '',
+          HOME,
+          match.family ? 'parent' : 'helper',
+          role,
+          jobs
+        )
+      );
     }
-    banner(`Added ${plural(state.importMatches.length, 'coach', 'coaches')} to this tryout. They have not been notified yet.`);
+    banner(`Added ${plural(state.importMatches.length, 'person', 'people')} to this tryout as ${roleLabel(role)}. They have not been notified yet.`);
     state.lastSaved = null;
     $('import-emails').value = '';
-    closeImport();
+    closePanels();
     draw();
   });
 
