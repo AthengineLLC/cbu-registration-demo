@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tryout Coaches - CBU app piece</title>
+
+<!--
+  This links the real athengine stylesheet. Every class you use from
+  CHEATSHEET.md renders exactly as it does in the product.
+
+  Use the cheatsheet's components where they exist. If you need something it
+  does not have, build it: put the CSS in the data-new-components block below
+  and comment the component at its first use in the body.
+-->
+<link rel="stylesheet" href="https://cbu.athengine.com/proto.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page scaffolding. Leave this alone. */
+  :root {
+    --font-display-loaded: "Barlow Condensed";
+    --font-body-loaded: "Inter";
+  }
+  .proto-page { padding: 32px 24px 96px; }
+  .proto-page > * + * { margin-top: 24px; }
+</style>
+
+<style data-new-components>
+  /* proto-guide: the prototype's own "who is looking" bar. Scaffolding for this mockup
+     only, not a product component. */
+  .proto-guide { display: grid; gap: 10px; color: var(--text-on-dark, var(--white)); }
+  .proto-guide p { margin: 0; }
+  .proto-guide__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* hidden: the app's cards set their own display, so the hidden attribute has to win
+     for a piece that is closed. Scaffolding for this mockup's show and hide. */
+  [hidden] { display: none !important; }
+
+  /* button-row: a wrapping row of buttons under a form or a card. */
+  .button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* card-heading: a title and one quiet line at the top of a list card. */
+  .card-heading { display: grid; gap: 2px; }
+  .card-heading h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-heading p { margin: 0; color: var(--muted); }
+
+  /* muted-line: one quiet supporting line under a value in a table cell. */
+  .muted-line { display: block; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+
+  /* job-legend: what each tryout job lets a person do, one short line each, above the
+     table that hands the jobs out. */
+  .job-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px 20px;
+    margin: 0;
+  }
+  .job-legend div { min-width: 0; }
+  .job-legend dt {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .job-legend dd { margin: 2px 0 0; color: var(--muted); }
+
+  /* job-check: one job tick box in the coaches table. The whole cell is the tap target,
+     so a director can run down a column quickly. The change saves as it is made. */
+  .job-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-card);
+    cursor: pointer;
+  }
+  .job-check:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .job-check input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+  .job-check input:disabled { cursor: default; }
+  .job-check:has(input:disabled) { cursor: default; }
+  .job-check:has(input:disabled):hover { background: transparent; }
+  /* The job's name beside its box. The column header names it on a wide screen, so this
+     only shows on a phone, where the header is gone. */
+  .job-check__name { display: none; }
+
+  /* job-table: the coaches table. On a phone each coach is a card and the four job
+     boxes sit two by two under the name, each with its name beside it, so a director
+     can still run down the list with a thumb. */
+  @media (max-width: 600px) {
+    .job-table > tbody > tr.job-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .job-row > td { grid-column: 1 / -1; }
+    .job-row > td.job-cell { grid-column: auto; }
+    /* The app's phone card gives a cell a label column and a value column; the box
+       and its name take both. */
+    .job-check { grid-column: 1 / -1; justify-content: flex-start; gap: 10px; }
+    .job-check__name {
+      display: inline;
+      overflow-wrap: normal;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  /* saved-flag: the quiet "Saved" that shows on a row right after a tick, in place of a
+     Save button. */
+  .saved-flag { color: var(--green); font-weight: 600; font-size: 0.86rem; white-space: nowrap; }
+
+  /* notice-strip: a heads-up with one action, between the page tabs and the table.
+     Here: coaches whose jobs changed and have not been emailed yet. */
+  .notice-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--gold);
+    border-radius: var(--radius-card);
+    background: var(--surface-strong);
+    color: var(--text);
+  }
+  .notice-strip p { margin: 0; min-width: 0; }
+
+  /* import-panel: paste a list of emails, choose the jobs, review who matched, add them.
+     Opens in place under the button that asked. */
+  .import-panel {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .import-panel > * { min-width: 0; }
+  .import-panel__jobs { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .import-panel__review { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .import-panel__review li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  /* filter-stack: the search, the chips and the other-affiliates tick box above the
+     table, stacked with even gaps. */
+  .filter-stack { display: grid; gap: 14px; }
+  .filter-stack > * { min-width: 0; }
+</style>
+</head>
+<body>
+
+<main class="proto-page theme-page-dark">
+
+  <!-- NEW COMPONENT: proto-guide
+       The prototype's own bar. Not part of the product: it says what this page is and
+       lets one file show it as two different people. The chips reuse the app's
+       reg-signups-filter classes. -->
+  <div class="proto-guide">
+    <p><strong>Tryout Coaches.</strong> A new tab on a tryout in Registration Management. Every coach at the tryout's affiliate starts with Check-in. A director gives out the other jobs by ticking boxes, and every tick saves on its own. Send Email tells the coaches. Made-up people.</p>
+    <div class="reg-signups-filter proto-guide__tabs" role="group" aria-label="Who is looking at the page">
+      <button class="reg-signups-filter-link is-active" type="button" data-viewer="org" aria-pressed="true">See It As An Organizational Director</button>
+      <button class="reg-signups-filter-link" type="button" data-viewer="affiliate" aria-pressed="false">See It As A CBU Tampa Director</button>
+    </div>
+  </div>
+
+  <!-- The app's own page header (PageHeader), on the navy ground. -->
+  <header class="ui-page-header">
+    <div class="portal-page-hero-copy">
+      <div class="portal-page-heading">
+        <div class="portal-page-heading-copy">
+          <p class="portal-page-eyebrow">Tryout</p>
+          <h1>Tampa Summer 2027 Tryout</h1>
+          <span class="portal-page-title-rule" aria-hidden="true"></span>
+        </div>
+      </div>
+      <p class="portal-page-title-sub">Saturday, June 5, 2027 at CBU Tampa</p>
+    </div>
+  </header>
+
+  <!-- The registration's own tab row (RegistrationPageTabs), with one new tab: Coaches. -->
+  <div class="ui-tab-row" role="tablist" aria-label="Registration pages">
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Registration</button>
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Registrants</button>
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Check-in</button>
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Comms</button>
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Financials</button>
+    <button class="ui-tab-chip" type="button" role="tab" aria-selected="false">Coupon Codes</button>
+    <button class="ui-tab-chip is-active" type="button" role="tab" aria-selected="true">Coaches</button>
+  </div>
+
+  <p class="status-message status-success" id="banner" role="status" hidden></p>
+
+  <div class="reg-signups-stats">
+    <div class="ui-stat-tile ui-stat-tile--success">
+      <span class="ui-stat-tile__value" id="tile-with">0</span>
+      <span class="ui-stat-tile__label">With a job</span>
+      <span class="ui-stat-tile__delta">can open this tryout</span>
+    </div>
+    <div class="ui-stat-tile ui-stat-tile--neutral">
+      <span class="ui-stat-tile__value" id="tile-without">0</span>
+      <span class="ui-stat-tile__label">No job yet</span>
+      <span class="ui-stat-tile__delta">cannot see this tryout</span>
+    </div>
+    <div class="ui-stat-tile ui-stat-tile--neutral">
+      <span class="ui-stat-tile__value" id="tile-untold">0</span>
+      <span class="ui-stat-tile__label">Not notified</span>
+      <span class="ui-stat-tile__delta">have a job and no email about it yet</span>
+    </div>
+  </div>
+
+  <!-- NEW COMPONENT: notice-strip
+       A heads-up with one action. Jobs save on every tick, so the email is its own step
+       (Addison, 2026-12-12: "lets do a send email button"): one email per coach with all
+       their jobs, sent when the director is done ticking. Each row says Not notified in
+       red until then, and Notified in green after. -->
+  <div class="notice-strip" id="untold-strip" hidden>
+    <p id="untold-text"></p>
+    <button class="ui-button ui-button--primary ui-button--sm" type="button" id="email-now">Send Email</button>
+  </div>
+
+  <section class="ui-card ui-card--pad-compact card team-admin-list-card grid">
+
+    <!-- NEW COMPONENT: card-heading
+         A title and one quiet line at the top of a list card. -->
+    <div class="card-heading">
+      <h2>Jobs For This Tryout</h2>
+      <p>Every coach at this affiliate starts with Check-in. Tick a box and it is saved. A coach with no box ticked cannot see this tryout. Every job sees the players and their registration details. No job sees money.</p>
+    </div>
+
+    <!-- NEW COMPONENT: job-legend
+         What each job lets a person do on this tryout, one short line each. -->
+    <dl class="job-legend">
+      <div><dt>Check-in</dt><dd>Checks players in on the day.</dd></div>
+      <div><dt>Data Input</dt><dd>Enters testing numbers for players at the tryout.</dd></div>
+      <div><dt>Evaluator</dt><dd>Rates players.</dd></div>
+      <div><dt>Tryout Director</dt><dd>Does all of it, and sends Comms to coaches and families.</dd></div>
+    </dl>
+
+    <!-- NEW COMPONENT: filter-stack
+         The search, the chips and the other-affiliates tick box, stacked above the table. -->
+    <div class="filter-stack">
+      <div class="ui-filter-bar reg-financials-search" role="search" aria-label="Filter coaches">
+        <label class="ui-field">
+          <span class="ui-field__label">Search by name or email</span>
+          <input class="ui-input" id="filter-text" type="search" placeholder="e.g. Sample or tampa">
+        </label>
+        <button class="ui-button ui-button--secondary ui-button--sm" type="button" id="open-import">Import A List</button>
+      </div>
+
+      <nav class="reg-signups-filter" aria-label="Filter coaches by job">
+        <button class="reg-signups-filter-link is-active" type="button" data-show="all">Everyone</button>
+        <button class="reg-signups-filter-link" type="button" data-show="with">Has A Job</button>
+        <button class="reg-signups-filter-link" type="button" data-show="without">No Job Yet</button>
+        <button class="reg-signups-filter-link" type="button" data-show="untold">Not Notified</button>
+      </nav>
+
+      <!-- Organizational directors only: reach past this tryout's own affiliate. -->
+      <label class="ui-checkbox" id="others-toggle-wrap">
+        <input class="ui-checkbox__input" type="checkbox" id="others-toggle">
+        <span class="ui-checkbox__label">Also show coaches from other affiliates</span>
+      </label>
+      <p class="ui-field__hint" id="others-note" hidden>An affiliate director gives jobs to their own affiliate's coaches. An organizational director can add coaches from other affiliates.</p>
+
+      <nav class="reg-signups-filter" aria-label="Filter coaches by affiliate" id="affiliate-chips" hidden></nav>
+    </div>
+
+    <!-- NEW COMPONENT: import-panel
+         Mass import: paste emails, choose jobs, review who matched, add them. Opens in
+         place. It never makes a new coach login; an email with no coach is listed so the
+         director can add that coach in Coach Management first. -->
+    <div class="import-panel" id="import-panel" hidden>
+      <div class="card-heading">
+        <h2>Import A List</h2>
+        <p>Paste coach emails, one per line or with commas. They get the jobs you tick.</p>
+      </div>
+      <label class="ui-field">
+        <span class="ui-field__label">Coach emails</span>
+        <textarea class="ui-textarea" id="import-emails" rows="4" placeholder="coach@example.com"></textarea>
+      </label>
+      <fieldset class="ui-fieldset">
+        <legend class="ui-fieldset__legend">Give them these jobs</legend>
+        <div class="import-panel__jobs" id="import-jobs"></div>
+      </fieldset>
+      <p class="ui-field__error" id="import-error" role="alert" hidden></p>
+      <div class="button-row" id="import-step-one">
+        <button class="ui-button ui-button--primary" type="button" id="import-review">Review</button>
+        <button class="ui-button ui-button--tertiary" type="button" data-close-import>Cancel</button>
+      </div>
+      <div id="import-step-two" hidden>
+        <ul class="import-panel__review" id="import-list"></ul>
+        <div class="button-row">
+          <button class="ui-button ui-button--primary" type="button" id="import-confirm">Add</button>
+          <button class="ui-button ui-button--secondary" type="button" id="import-back">Back</button>
+          <button class="ui-button ui-button--tertiary" type="button" data-close-import>Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="ui-count-badge" id="count-line"></p>
+
+    <!-- NEW COMPONENT: job-table, job-check, saved-flag
+         One row per coach, one tick box per job. A tick saves at once and the row says
+         Saved; there is no Save button. On a phone the boxes sit two by two in the
+         coach's card. Nothing in the cheatsheet has a table of tick boxes. -->
+    <table class="ui-data-table ui-data-table--zebra ui-data-table--stacked job-table" aria-label="Coaches and their jobs for this tryout">
+      <thead class="ui-data-table__head">
+        <tr>
+          <th scope="col" class="ui-data-table__th">Coach</th>
+          <th scope="col" class="ui-data-table__th">Affiliate</th>
+          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Check-in</th>
+          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Data Input</th>
+          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Evaluator</th>
+          <th scope="col" class="ui-data-table__th ui-data-table__cell--center">Tryout Director</th>
+          <th scope="col" class="ui-data-table__th"><span class="sr-only">Saved</span></th>
+        </tr>
+      </thead>
+      <tbody class="ui-data-table__body" id="coach-rows"></tbody>
+    </table>
+
+    <div class="ui-empty-state" id="empty" hidden>
+      <h3 class="ui-empty-state__heading">Nobody matches</h3>
+      <p class="ui-empty-state__description">Clear the search, or pick Everyone.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Prototype only. Made-up people. Every tick changes this list in memory, the way the
+  // app would save it, and the page redraws from it.
+  const JOBS = [
+    { key: 'checkin', label: 'Check-in' },
+    { key: 'data', label: 'Data Input' },
+    { key: 'eval', label: 'Evaluator' },
+    { key: 'director', label: 'Tryout Director' }
+  ];
+  const HOME = 'CBU Tampa';
+  // Addison, 2026-12-12: "start every coach as a check in at least." A coach at the
+  // tryout's own affiliate starts with Check-in; a director can still untick it. A coach
+  // from another affiliate starts with nothing.
+  const person = (id, name, email, phone, affiliate, jobs = [], isDirector = false, notified = false) => ({
+    id, name, email, phone, affiliate, isDirector, notified,
+    jobs: new Set(affiliate === HOME && !isDirector ? ['checkin', ...jobs] : jobs)
+  });
+  const people = [
+    person('p1', 'Pat Sample', 'pat.sample@example.com', '(555) 010-0101', HOME, [], true),
+    person('p2', 'Alex Example', 'alex.example@example.com', '(555) 010-0102', HOME, ['eval'], false, true),
+    person('p3', 'Jamie Sample', 'jamie.sample@example.com', '(555) 010-0103', HOME),
+    person('p4', 'Casey Example', 'casey.example@example.com', '(555) 010-0104', HOME),
+    person('p5', 'Riley Sample', 'riley.sample@example.com', '(555) 010-0105', HOME, ['data', 'eval'], false, true),
+    person('p6', 'Morgan Example', 'morgan.example@example.com', '(555) 010-0106', HOME),
+    person('p7', 'Drew Sample', 'drew.sample@example.com', '(555) 010-0107', HOME),
+    person('p8', 'Quinn Example', 'quinn.example@example.com', '(555) 010-0108', 'CBU Orlando', ['eval'], false, true),
+    person('p9', 'Parker Sample', 'parker.sample@example.com', '(555) 010-0109', 'CBU Orlando'),
+    person('p10', 'Taylor Example', 'taylor.example@example.com', '(555) 010-0110', 'CBU Orlando', [], true),
+    person('p11', 'Jordan Sample', 'jordan.sample@example.com', '(555) 010-0111', 'CBU Jacksonville'),
+    person('p12', 'Avery Example', 'avery.example@example.com', '(555) 010-0112', 'CBU Jacksonville')
+  ];
+
+  const state = {
+    viewer: 'org',
+    show: 'all',
+    text: '',
+    others: false,
+    affiliate: 'all',
+    lastSaved: null,
+    importMatches: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) =>
+    String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+  // A director of the tryout's own affiliate is always in, with every job.
+  const alwaysIn = (who) => who.isDirector && who.affiliate === HOME;
+  const hasJob = (who) => alwaysIn(who) || who.jobs.size > 0;
+  // Tryout Director does all of it, so the other three read as ticked and cannot be unticked.
+  const holds = (who, job) => alwaysIn(who) || who.jobs.has('director') || who.jobs.has(job);
+  const locked = (who, job) => alwaysIn(who) || (job !== 'director' && who.jobs.has('director'));
+  // Has a job and has not had the email about it. A director who is always in needs none.
+  const untold = (who) => !alwaysIn(who) && who.jobs.size > 0 && !who.notified;
+
+  // Who is on the list at all: the tryout's own affiliate always; another affiliate's
+  // coach when they already hold a job here, or when the director asked to see them.
+  function onList(who) {
+    if (who.affiliate === HOME) return true;
+    if (who.jobs.size > 0) return true;
+    return state.viewer === 'org' && state.others;
+  }
+
+  function visible() {
+    const text = state.text.trim().toLowerCase();
+    return people.filter((who) => {
+      if (!onList(who)) return false;
+      if (state.show === 'with' && !hasJob(who)) return false;
+      if (state.show === 'without' && hasJob(who)) return false;
+      if (state.show === 'untold' && !untold(who)) return false;
+      if (state.others && state.affiliate !== 'all' && who.affiliate !== state.affiliate) return false;
+      if (text && !`${who.name} ${who.email}`.toLowerCase().includes(text)) return false;
+      return true;
+    });
+  }
+
+  function draw() {
+    const listed = people.filter(onList);
+    const rows = visible();
+    $('coach-rows').innerHTML = rows
+      .map((who) => {
+        const boxes = JOBS.map((job) => {
+          const isOn = holds(who, job.key);
+          const isLocked = locked(who, job.key);
+          return `<td class="ui-data-table__td ui-data-table__cell--center job-cell">
+            <label class="job-check">
+              <input type="checkbox" data-person="${who.id}" data-job="${job.key}" ${isOn ? 'checked' : ''} ${isLocked ? 'disabled' : ''}
+                aria-label="${job.label} for ${escapeHtml(who.name)}">
+              <span class="job-check__name" aria-hidden="true">${job.label}</span>
+            </label>
+          </td>`;
+        }).join('');
+        const tag = alwaysIn(who)
+          ? '<span class="ui-badge ui-badge--info ui-badge--sm">Director, always in</span>'
+          : who.isDirector
+            ? '<span class="ui-badge ui-badge--neutral ui-badge--sm">Director</span>'
+            : '';
+        // Red until the email goes, green after. Nobody with no job has anything to hear.
+        const told = alwaysIn(who) || who.jobs.size === 0
+          ? ''
+          : who.notified
+            ? '<span class="ui-badge ui-badge--success ui-badge--sm">Notified</span>'
+            : '<span class="ui-badge ui-badge--danger ui-badge--sm">Not notified</span>';
+        const saved = state.lastSaved === who.id ? '<span class="saved-flag" role="status">Saved</span>' : '';
+        return `<tr class="ui-data-table__row job-row">
+          <td class="ui-data-table__td ui-data-table__td--lead">
+            <strong>${escapeHtml(who.name)}</strong> ${tag} ${told}
+            <span class="muted-line">${escapeHtml(who.email)}</span>
+            <span class="muted-line">${escapeHtml(who.phone)}</span>
+          </td>
+          <td class="ui-data-table__td" data-label="Affiliate">${escapeHtml(who.affiliate)}</td>
+          ${boxes}
+          <td class="ui-data-table__td">${saved}</td>
+        </tr>`;
+      })
+      .join('');
+    $('empty').hidden = rows.length > 0;
+    $('count-line').textContent =
+      rows.length === listed.length
+        ? `Showing all ${plural(listed.length, 'person', 'people')}`
+        : `Showing ${rows.length} of ${plural(listed.length, 'person', 'people')}`;
+
+    $('tile-with').textContent = listed.filter(hasJob).length;
+    $('tile-without').textContent = listed.filter((who) => !hasJob(who)).length;
+    const waiting = people.filter(untold).length;
+    $('tile-untold').textContent = waiting;
+    $('untold-strip').hidden = waiting === 0;
+    $('untold-text').textContent =
+      `${plural(waiting, 'coach has', 'coaches have')} not been notified. Send Email gives each one a single email with their jobs and a link to this tryout.`;
+
+    const isOrg = state.viewer === 'org';
+    $('others-toggle-wrap').hidden = !isOrg;
+    $('others-note').hidden = isOrg;
+    const chips = $('affiliate-chips');
+    chips.hidden = !(isOrg && state.others);
+    if (!chips.hidden) {
+      const names = ['all', ...new Set(people.map((who) => who.affiliate))];
+      chips.innerHTML = names
+        .map(
+          (name) =>
+            `<button class="reg-signups-filter-link ${state.affiliate === name ? 'is-active' : ''}" type="button" data-affiliate="${escapeHtml(name)}">${name === 'all' ? 'All Affiliates' : escapeHtml(name)}</button>`
+        )
+        .join('');
+    }
+  }
+
+  function banner(text) {
+    $('banner').textContent = text;
+    $('banner').hidden = false;
+  }
+
+  // A tick: saved at once, no Save button. The row says Saved, and the coach joins the
+  // "not emailed yet" count.
+  document.addEventListener('change', (event) => {
+    const box = event.target.closest('input[data-person]');
+    if (!box) return;
+    const who = people.find((entry) => entry.id === box.dataset.person);
+    if (box.checked) who.jobs.add(box.dataset.job);
+    else who.jobs.delete(box.dataset.job);
+    who.notified = false;
+    state.lastSaved = who.id;
+    $('banner').hidden = true;
+    draw();
+    // Keep the keyboard where it was, so Tab and Space run down the column.
+    document.querySelector(`input[data-person="${who.id}"][data-job="${box.dataset.job}"]`)?.focus();
+  });
+
+  $('filter-text').addEventListener('input', (event) => {
+    state.text = event.target.value;
+    draw();
+  });
+  $('others-toggle').addEventListener('change', (event) => {
+    state.others = event.target.checked;
+    state.affiliate = 'all';
+    draw();
+  });
+  $('email-now').addEventListener('click', () => {
+    const waiting = people.filter(untold);
+    waiting.forEach((who) => { who.notified = true; });
+    state.lastSaved = null;
+    banner(`Emailed ${plural(waiting.length, 'coach', 'coaches')} their jobs for this tryout.`);
+    draw();
+  });
+
+  document.addEventListener('click', (event) => {
+    const show = event.target.closest('[data-show]');
+    if (show) {
+      state.show = show.dataset.show;
+      document.querySelectorAll('[data-show]').forEach((chip) => chip.classList.toggle('is-active', chip === show));
+      draw();
+      return;
+    }
+    const affiliate = event.target.closest('[data-affiliate]');
+    if (affiliate) {
+      state.affiliate = affiliate.dataset.affiliate;
+      draw();
+      return;
+    }
+    const viewer = event.target.closest('[data-viewer]');
+    if (viewer) {
+      state.viewer = viewer.dataset.viewer;
+      if (state.viewer !== 'org') {
+        state.others = false;
+        $('others-toggle').checked = false;
+      }
+      document.querySelectorAll('[data-viewer]').forEach((chip) => {
+        chip.classList.toggle('is-active', chip === viewer);
+        chip.setAttribute('aria-pressed', String(chip === viewer));
+      });
+      draw();
+      return;
+    }
+    if (event.target.closest('[data-close-import]')) closeImport();
+  });
+
+  // ---- Import a list ----
+  $('import-jobs').innerHTML = JOBS.map(
+    (job) => `<label class="ui-checkbox">
+      <input class="ui-checkbox__input" type="checkbox" data-import-job="${job.key}">
+      <span class="ui-checkbox__label">${job.label}</span>
+    </label>`
+  ).join('');
+
+  function closeImport() {
+    $('import-panel').hidden = true;
+    $('import-step-one').hidden = false;
+    $('import-step-two').hidden = true;
+    $('import-error').hidden = true;
+  }
+  $('open-import').addEventListener('click', () => {
+    $('import-panel').hidden = false;
+    $('import-emails').focus();
+  });
+  $('import-back').addEventListener('click', () => {
+    $('import-step-one').hidden = false;
+    $('import-step-two').hidden = true;
+  });
+  $('import-review').addEventListener('click', () => {
+    const emails = [...new Set($('import-emails').value.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+    const jobs = [...document.querySelectorAll('[data-import-job]:checked')].map((box) => box.dataset.importJob);
+    const error = $('import-error');
+    if (emails.length === 0 || jobs.length === 0) {
+      error.textContent = emails.length === 0 ? 'Paste at least one email.' : 'Tick at least one job to give them.';
+      error.hidden = false;
+      return;
+    }
+    error.hidden = true;
+    const reach = (who) => state.viewer === 'org' || who.affiliate === HOME;
+    state.importMatches = [];
+    $('import-list').innerHTML = emails
+      .map((email) => {
+        const who = people.find((entry) => entry.email === email);
+        if (who && reach(who)) {
+          state.importMatches.push(who);
+          return `<li><span><strong>${escapeHtml(who.name)}</strong>, ${escapeHtml(who.affiliate)}</span><span class="ui-badge ui-badge--success ui-badge--sm">Found</span></li>`;
+        }
+        const why = who ? 'Another affiliate, ask an organizational director' : 'No coach with this email, add them in Coach Management first';
+        return `<li><span>${escapeHtml(email)}<span class="muted-line">${why}</span></span><span class="ui-badge ui-badge--warning ui-badge--sm">Not added</span></li>`;
+      })
+      .join('');
+    $('import-confirm').textContent = `Add ${plural(state.importMatches.length, 'Coach', 'Coaches')}`;
+    $('import-confirm').disabled = state.importMatches.length === 0;
+    $('import-step-one').hidden = true;
+    $('import-step-two').hidden = false;
+  });
+  $('import-confirm').addEventListener('click', () => {
+    const jobs = [...document.querySelectorAll('[data-import-job]:checked')].map((box) => box.dataset.importJob);
+    for (const who of state.importMatches) {
+      jobs.forEach((job) => who.jobs.add(job));
+      who.notified = false;
+    }
+    banner(`Added ${plural(state.importMatches.length, 'coach', 'coaches')} to this tryout. They have not been notified yet.`);
+    state.lastSaved = null;
+    $('import-emails').value = '';
+    closeImport();
+    draw();
+  });
+
+  draw();
+</script>
+
+</body>
+</html>
