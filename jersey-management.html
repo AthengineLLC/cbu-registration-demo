@@ -187,6 +187,53 @@
     .size-list img, .size-list .package-card__blank { height: 96px; }
   }
 
+  /* autonomy-warning: the disclaimer shown before full jersey autonomy is given. */
+  .autonomy-warning { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }
+  .autonomy-warning p { margin: 0; }
+  /* covers-list, covers-grid: what each way of running jerseys covers, in plain points.
+     Shown before a change is confirmed, and always under Special Cases. */
+  .covers-list { display: grid; gap: 4px; margin: 0; padding-left: 1.2rem; }
+  .covers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+  .covers-grid > div { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  /* fee-field: a short money box, for a shipping fee. */
+  .fee-field { max-width: 16rem; }
+  /* address-fields: the family's shipping address, when the season ships jerseys. */
+  .address-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px 16px; }
+  .address-fields > * { min-width: 0; }
+
+  /* store-card: one extra gear item sold store style. One item can come in several colors,
+     each with its own picture; pressing a color shows that color's picture. */
+  .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .store-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 100%; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--white); color: var(--text); }
+  .store-card img, .store-card__blank { width: 100%; height: 180px; object-fit: contain; border-radius: 8px; background: var(--white); }
+  .store-card__blank { display: grid; place-items: center; color: var(--muted); border: 1px dashed var(--line-strong); }
+  .store-card strong { overflow-wrap: anywhere; }
+  .store-card__price { font-weight: 700; }
+  .store-card__label { color: var(--muted); font-size: 0.86rem; }
+  .store-card__colors { display: flex; flex-wrap: wrap; gap: 6px; }
+  .store-card__foot { display: grid; gap: 8px; margin-top: auto; }
+  .store-card .ui-field__error { margin: 0; }
+
+  /* color-rows: the colors of one extra gear item, each with its own picture and name. */
+  .color-rows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .color-rows li { display: grid; grid-template-columns: 72px minmax(0, 16rem) minmax(0, 1fr); gap: 12px; align-items: end; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .color-rows img, .color-rows__blank { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; background: var(--white); border: 1px solid var(--line); }
+  .color-rows__blank { display: grid; place-items: center; color: var(--muted); font-size: 0.75rem; border-style: dashed; }
+  .color-rows__photo { position: relative; cursor: pointer; }
+  .color-rows__photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .color-rows__photo:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    .color-rows li { grid-template-columns: 72px minmax(0, 1fr); }
+    .color-rows li > .button-row { grid-column: 1 / -1; }
+  }
+
+  /* cart-lines: the extra gear a family has added, one line each, with Remove. */
+  .cart-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .cart-lines li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .cart-lines img, .cart-lines .package-card__blank { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; }
+  .cart-lines li > span { flex: 1 1 8rem; min-width: 0; }
+  .cart-lines small { display: block; color: var(--muted); }
+
   /* order-lines: the family's price summary, one line per thing they pay for. */
   .order-lines { display: grid; gap: 8px; margin: 0; }
   .order-lines div { display: flex; justify-content: space-between; gap: 16px; }
@@ -251,7 +298,8 @@
     <div class="ui-tab-row" role="tablist" aria-label="Jersey Management pages">
       <button class="ui-tab-chip" type="button" role="tab" data-tab="items">Item List</button>
       <button class="ui-tab-chip is-active" type="button" role="tab" data-tab="packages">Packages</button>
-      <button class="ui-tab-chip" type="button" role="tab" data-tab="fan">Fan Gear</button>
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="fan">Extra Gear</button>
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="who">Who Handles Jerseys</button>
     </div>
 
     <section class="ui-card ui-card--pad-compact card grid" id="tab-items" hidden>
@@ -318,21 +366,108 @@
       </section>
     </div>
 
+    <div class="grid" id="tab-who" hidden>
+      <section class="ui-card ui-card--pad-compact card grid">
+        <div class="allow-choice">
+          <div>
+            <strong id="who-label">Who handles jerseys?</strong>
+            <p id="who-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="who-label">
+            <button class="reg-signups-filter-link" type="button" data-who="org">Sample Club</button>
+            <button class="reg-signups-filter-link" type="button" data-who="own">Each Affiliate</button>
+          </div>
+        </div>
+        <div id="who-confirm"></div>
+        <!-- NEW COMPONENT: fee-field
+             A short money box that saves when you leave it. Here: the shipping fee. -->
+        <label class="ui-field fee-field">
+          <span class="ui-field__label">Shipping fee per player, when Sample Club ships</span>
+          <input class="ui-input" id="org-fee" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+        <p class="ui-field__error" id="org-fee-error" role="alert" hidden>Enter a fee like 12 or 12.00.</p>
+      </section>
+      <section class="ui-card ui-card--pad-compact card grid">
+        <div class="allow-choice">
+          <div>
+            <strong id="auto-label">Give affiliates full jersey autonomy?</strong>
+            <p id="auto-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="auto-label">
+            <button class="reg-signups-filter-link" type="button" data-auto="yes">Yes</button>
+            <button class="reg-signups-filter-link" type="button" data-auto="no">No</button>
+          </div>
+        </div>
+        <!-- NEW COMPONENT: autonomy-warning, covers-list
+             Shown before any change to how jerseys run is saved: who it is for, what
+             the new way covers in plain points, then Confirm and Cancel. Full jersey
+             autonomy carries the disclaimer. Inline, never a pop-up. -->
+        <div id="auto-confirm"></div>
+      </section>
+      <section class="ui-card ui-card--pad-compact card grid">
+        <div class="card-heading"><div><h2>Special Cases</h2><p>Set one affiliate differently from everyone else.</p></div></div>
+        <table class="ui-data-table package-table" aria-label="How jerseys run, by affiliate">
+          <thead class="ui-data-table__head">
+            <tr>
+              <th scope="col" class="ui-data-table__th">Affiliate</th>
+              <th scope="col" class="ui-data-table__th">How jerseys run</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Jersey and shipping money</th>
+            </tr>
+          </thead>
+          <tbody class="ui-data-table__body" id="who-rows"></tbody>
+        </table>
+        <div id="special-confirm"></div>
+        <!-- NEW COMPONENT: covers-grid
+             Always on screen: the three ways jerseys can run and what each covers. -->
+        <div class="covers-grid" id="covers-key"></div>
+      </section>
+    </div>
+
     <section class="ui-card ui-card--pad-compact card grid" id="tab-fan" hidden>
-      <div class="card-heading"><div><h2>Fan Gear</h2><p>Add-on gear a parent can choose. It is not part of a jersey package.</p></div></div>
-      <ul class="piece-grid" id="fan-grid"></ul>
+      <div class="card-heading">
+        <div><h2>Extra Gear</h2><p>Add-on gear a family can buy. One item can come in several colors.</p></div>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" id="gear-add">+ Add Extra Gear</button>
+      </div>
+      <!-- NEW COMPONENT: color-rows
+           Inside the extra gear form: one row per color, with that color's picture, its
+           name, Add Photo and Remove. Nothing in the cheatsheet pairs a picture with an
+           option. -->
+      <div id="gear-editor-slot"></div>
+      <!-- NEW COMPONENT: store-grid, store-card
+           One card per extra gear item, store style: picture, name, price, a color
+           picker, sizes. Pressing a color shows that color's picture. The family's
+           registration uses the same card with a size to pick and Add To Order. -->
+      <ul class="store-grid" id="fan-grid"></ul>
     </section>
   </div>
 
   <!-- ===== AN AFFILIATE ===== -->
   <div class="grid" id="view-affiliate" hidden>
+    <!-- Only for an affiliate that handles its own jerseys: its own prices and pieces. -->
+    <section class="ui-card ui-card--pad-compact card grid" id="affiliate-items-card" hidden>
+      <div class="card-heading">
+        <div><h2>Your Items</h2><p>Set your own prices and add your own pieces.</p></div>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" id="affitem-add">+ Add Item</button>
+      </div>
+      <div id="affitem-slot"></div>
+      <ul class="piece-grid" id="affiliate-items"></ul>
+    </section>
     <section class="ui-card ui-card--pad-compact card grid">
       <div class="card-heading">
-        <div><h2>Choose Your Packages</h2><p>Season setup offers the packages you choose here. Choose as many as you need. Sample Club sets the prices, and jersey money is paid to Sample Club.</p></div>
+        <div><h2>Choose Your Packages</h2><p id="affiliate-note"></p></div>
         <button class="ui-button ui-button--primary ui-button--sm" type="button" data-build="affiliate" id="affiliate-build">Create Your Own Package</button>
       </div>
       <div data-builder="affiliate"></div>
       <div class="package-grid" id="affiliate-packages"></div>
+    </section>
+    <!-- Only with full jersey autonomy: the affiliate's own extra gear. -->
+    <section class="ui-card ui-card--pad-compact card grid" id="aff-gear-card" hidden>
+      <div class="card-heading">
+        <div><h2>Your Extra Gear</h2><p>Add-on gear your families can buy. Paid to Sample Tampa.</p></div>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" id="aff-gear-add">+ Add Extra Gear</button>
+      </div>
+      <div id="aff-gear-editor-slot"></div>
+      <ul class="store-grid" id="aff-gear-grid"></ul>
     </section>
     <section class="ui-card ui-card--pad-compact card grid" id="affiliate-own-card">
       <div class="card-heading"><div><h2>Packages You Made</h2><p id="affiliate-own-note"></p></div></div>
@@ -367,6 +502,23 @@
             <button class="reg-signups-filter-link" type="button" data-need="yes">Required</button>
             <button class="reg-signups-filter-link" type="button" data-need="no">Optional</button>
           </div>
+        </div>
+        <div class="allow-choice">
+          <div>
+            <strong id="ship-label">How do families get their jerseys?</strong>
+            <p id="ship-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="ship-label">
+            <button class="reg-signups-filter-link" type="button" data-ship="ship">Ship To Each Family</button>
+            <button class="reg-signups-filter-link" type="button" data-ship="hand">Hand Out</button>
+          </div>
+        </div>
+        <div class="grid" id="season-fee-wrap" hidden>
+          <label class="ui-field fee-field">
+            <span class="ui-field__label">Shipping fee per player</span>
+            <input class="ui-input" id="season-fee" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+          <p class="ui-field__error" id="season-fee-error" role="alert" hidden>Enter a fee like 12 or 12.00.</p>
         </div>
         <label class="ui-checkbox">
           <input class="ui-checkbox__input" type="checkbox" id="season-split">
@@ -431,6 +583,30 @@
       <form class="grid" id="family-form" novalidate>
         <ul class="size-list" id="family-pieces"></ul>
         <div class="package-card__cost" id="family-cost"><span id="family-total-label"></span><strong id="family-total"></strong></div>
+        <div class="grid" id="family-extras">
+          <div class="card-heading"><div><h3>Extra Gear</h3><p>Optional. Pick a color and a size, then add it.</p></div></div>
+          <ul class="store-grid" id="family-store"></ul>
+          <!-- NEW COMPONENT: cart-lines
+               The extra gear this family has added: picture, name, color, size, price,
+               Remove. -->
+          <div class="grid" id="family-cart-wrap">
+            <strong>Added To Your Order</strong>
+            <ul class="cart-lines" id="family-cart" aria-label="Extra gear in your order"></ul>
+          </div>
+        </div>
+        <!-- NEW COMPONENT: address-fields
+             The shipping address, asked only when the season ships jerseys to families. -->
+        <fieldset class="ui-fieldset" id="family-ship">
+          <legend class="ui-fieldset__legend">Shipping Address</legend>
+          <div class="address-fields">
+            <label class="ui-field"><span class="ui-field__label">Name</span><input class="ui-input" type="text" autocomplete="name" data-address="name"></label>
+            <label class="ui-field"><span class="ui-field__label">Street address</span><input class="ui-input" type="text" autocomplete="address-line1" data-address="street"></label>
+            <label class="ui-field"><span class="ui-field__label">Apartment or unit (optional)</span><input class="ui-input" type="text" autocomplete="address-line2" data-address="unit"></label>
+            <label class="ui-field"><span class="ui-field__label">City</span><input class="ui-input" type="text" autocomplete="address-level2" data-address="city"></label>
+            <label class="ui-field"><span class="ui-field__label">State</span><input class="ui-input" type="text" autocomplete="address-level1" data-address="state"></label>
+            <label class="ui-field"><span class="ui-field__label">ZIP code</span><input class="ui-input" type="text" inputmode="numeric" autocomplete="postal-code" data-address="zip"></label>
+          </div>
+        </fieldset>
         <label class="ui-checkbox">
           <input class="ui-checkbox__input" type="checkbox" id="family-confirm">
           <span class="ui-checkbox__label" id="family-confirm-label">These sizes are correct</span>
@@ -477,13 +653,62 @@
     { id: 'socks', name: 'Game Socks', cents: 1200, photo: 'sock.png', sizes: 'socks' },
     { id: 'hat', name: 'Game Hat', cents: 3000, photo: 'hat.png', sizes: 'hats' }
   ];
-  var fanGear = [
-    { id: 'df-navy', name: 'Dry Fit, Navy', cents: 2500, photo: 'dryfit-navy.png', sizes: 'run' },
-    { id: 'df-powder', name: 'Dry Fit, Powder', cents: 2500, photo: 'dryfit-powder.png', sizes: 'run' },
-    { id: 'backpack', name: 'Player Backpack', cents: 6000, photo: null, sizes: 'one' },
-    { id: 'duffel', name: 'Travel Duffel', cents: 5000, photo: null, sizes: 'one' }
+  /* Extra gear, sold store style. An item with colors keeps one picture per color; an
+     item with none keeps its own picture. src is a picture added in this prototype. */
+  var extraGear = [
+    { id: 'dryfit', name: 'Dry Fit', cents: 2500, sizes: 'run', photo: null, src: '', colors: [
+      { id: 'navy', name: 'Navy', photo: 'dryfit-navy.png', src: '' },
+      { id: 'powder', name: 'Powder', photo: 'dryfit-powder.png', src: '' },
+      { id: 'white', name: 'White', photo: null, src: '' }
+    ] },
+    { id: 'backpack', name: 'Player Backpack', cents: 6000, sizes: 'one', photo: null, src: '', colors: [] },
+    { id: 'duffel', name: 'Travel Duffel', cents: 5000, sizes: 'one', photo: null, src: '', colors: [] }
   ];
+  var gearPick = {};    /* per item: the color showing and the size picked on its card */
+  var gearEdit = null;  /* { id, name, price, sizes, photo, src, colors } while one is edited */
   var AFFILIATE = 'Sample Tampa';
+  var AFFILIATES = ['Sample Tampa', 'Sample Orlando', 'Sample Miami'];
+  /* How jerseys run for an affiliate. Two lead organization answers, plus special cases:
+       'org'  the lead organization handles: it is paid the jersey and shipping money and
+              sets the prices and the shipping fee.
+       'own'  the affiliate handles: it is paid the jersey and shipping money and sets
+              its own shipping fee, using the lead organization's items and prices.
+       'auto' full jersey autonomy: the affiliate runs everything, with its own pieces,
+              prices and shipping. The lead organization is not paid and has no say. */
+  var handling = { master: 'org', autonomy: false, special: {}, pending: null };
+  var orgShipCents = 1200;   /* the lead organization's shipping fee per player */
+  var affPrices = {};        /* Sample Tampa's own prices, used with full autonomy */
+  var affItemEdit = null;    /* { id, lead, name, price, sizes, src } while it edits an item */
+  var MODE_LABEL = { org: 'Sample Club handles', own: 'Affiliate handles', auto: 'Full jersey autonomy' };
+  var DISCLAIMER = ' runs its own jerseys and store. Sample Club is not paid the jersey or shipping money and has no say in what they wear.';
+  /* What each way covers, in plain points. Shown before a change and in the key. */
+  var COVERS = {
+    org: ['Jersey and shipping money is paid to Sample Club.', 'Sample Club sets the prices and the shipping fee.',
+      'The affiliate picks ship or hand out. Hand out means no shipping is charged.', 'The affiliate uses Sample Club\'s items and packages.'],
+    own: ['Jersey and shipping money is paid to the affiliate.', 'The affiliate sets its own shipping fee.',
+      'The affiliate picks ship or hand out. Hand out means no shipping is charged.', 'The affiliate uses Sample Club\'s items, packages and prices.'],
+    auto: ['The affiliate runs its own jerseys and store.', 'It adds its own pieces and extra gear, and sets its own prices and shipping.',
+      'Jersey and shipping money is paid to the affiliate.', 'Sample Club is not paid and has no say in what they wear.']
+  };
+  function coversList(mode) { return '<ul class="covers-list">' + COVERS[mode].map(function (line) { return '<li>' + line + '</li>'; }).join('') + '</ul>'; }
+  function masterMode() { return handling.autonomy ? 'auto' : handling.master; }
+  function handles(name) { return handling.special[name] || masterMode(); }
+  function paysAffiliate() { return handles(AFFILIATE) !== 'org'; }
+  function ownJerseys() { return handles(AFFILIATE) === 'auto'; }
+  function paidTo(name) { return handles(name) === 'org' ? 'Sample Club' : name; }
+  function mayBuild() { return allowOwn || paysAffiliate(); }
+  /* What an item costs in the view on screen: the affiliate's own price when it handles
+     its own jerseys and has set one, else the lead organization's. */
+  function priceOf(item) {
+    return viewer !== 'org' && ownJerseys() && affPrices[item.id] != null ? affPrices[item.id] : item.cents;
+  }
+  function orgItems() { return items.filter(function (item) { return item.owner !== 'affiliate'; }); }
+  function affiliateItems() { return ownJerseys() ? items : orgItems(); }
+  function shipCents() { return season.ship === 'ship' ? (paysAffiliate() ? season.shipCents : orgShipCents) : 0; }
+  function addressLine() {
+    var a = family.address;
+    return [a.name, a.street + (a.unit ? ' ' + a.unit : ''), a.city, (a.state + ' ' + a.zip).trim()].filter(Boolean).join(', ');
+  }
   /* owner: 'org' for the lead organization's packages, 'affiliate' for one it made itself.
      chosenBy: the affiliates using it. */
   var packages = [
@@ -497,7 +722,7 @@
     { id: 'd2', name: 'Middle School', teams: [{ id: 't3', name: '14U Sample Navy' }, { id: 't4', name: '14U Sample Red' }] },
     { id: 'd3', name: 'High School', teams: [{ id: 't5', name: '16U Sample' }, { id: 't6', name: '18U Sample' }] }
   ];
-  var season = { all: 'p2', split: false, picks: {}, required: true };
+  var season = { all: 'p2', split: false, picks: {}, required: true, ship: 'ship', shipCents: 1200 };
   var allowOwn = false;
   var viewer = 'org';
   var tab = 'packages';
@@ -505,7 +730,7 @@
   var confirming = null; /* the package whose Delete was pressed */
   var nextId = 3;
   var editingItem = null; /* the item whose Edit was pressed */
-  var family = { team: 't3', sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: 'register', editing: false, ordered: false };
+  var family = { team: 't3', address: { name: '', street: '', unit: '', city: '', state: '', zip: '' }, extras: [], sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: 'register', editing: false, ordered: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(value) {
@@ -520,17 +745,18 @@
   }
   function itemById(id) { return items.find(function (item) { return item.id === id; }); }
   function packageById(id) { return packages.find(function (pack) { return pack.id === id; }); }
-  function costOf(pieces) { return pieces.reduce(function (sum, id) { return sum + itemById(id).cents; }, 0); }
+  function costOf(pieces) { return pieces.reduce(function (sum, id) { return sum + priceOf(itemById(id)); }, 0); }
   function count(n) { return n + (n === 1 ? ' piece' : ' pieces'); }
   function photo(item, blank) {
-    return item.photo
-      ? '<img src="img/gear/' + item.photo + '" alt="" loading="lazy">'
+    var src = item.src || (item.photo ? 'img/gear/' + item.photo : '');
+    return src
+      ? '<img src="' + esc(src) + '" alt="" loading="lazy">'
       : '<span class="' + blank + '" aria-hidden="true">' + (blank === 'piece-tile__blank' ? 'No photo' : '') + '</span>';
   }
   function tileInside(item) {
     return photo(item, 'piece-tile__blank') +
       '<strong>' + esc(item.name) + '</strong>' +
-      '<span class="piece-tile__price">' + money(item.cents) + '</span>' +
+      '<span class="piece-tile__price">' + money(priceOf(item)) + '</span>' +
       '<span class="piece-tile__sizes">' + sizeText(item.sizes) + '</span>';
   }
   function tiles(list, canEdit) {
@@ -553,7 +779,7 @@
     return '<option value="">' + esc(followText || 'Pick a package') + '</option>' +
       group('Sample Club packages', packages.filter(function (pack) { return pack.owner === 'org'; })) +
       group('Packages you made', packages.filter(function (pack) { return pack.owner === 'affiliate'; })) +
-      (allowOwn ? '<option value="new">Customize: create your own package</option>' : '');
+      (mayBuild() ? '<option value="new">Customize: create your own package</option>' : '');
   }
   /* Picking a lead organization package in a season also chooses it in Jersey Management. */
   function choose(id) {
@@ -573,7 +799,7 @@
   }
   var SEASON_FEE_CENTS = 230000; /* a sample season fee, for the summary only */
   function newFamily(team) {
-    family = { team: team, sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: family.stage, editing: false, ordered: false };
+    family = { team: team, address: { name: '', street: '', unit: '', city: '', state: '', zip: '' }, extras: [], sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: family.stage, editing: false, ordered: false };
   }
   function sized(pack) { return pack.pieces.filter(function (id) { return SIZES[itemById(id).sizes].length; }); }
   /* Prototype only: jumping straight to the dashboard fills in a finished registration. */
@@ -583,13 +809,14 @@
     if (season.required) family.wants = true;
     else if (!Object.keys(family.sizes).length) family.wants = true;
     sized(pack).forEach(function (id) { if (!family.sizes[id]) family.sizes[id] = SIZES[itemById(id).sizes][1]; });
+    if (season.ship === 'ship' && !family.address.street) family.address = { name: 'Pat Sample', street: '12 Sample Street', unit: '', city: 'Tampa', state: 'FL', zip: '33601' };
     family.done = true;
   }
   function sizeRows(pack, values, withPrice) {
     return pack.pieces.map(function (id) {
       var item = itemById(id);
       var run = SIZES[item.sizes];
-      return '<li>' + photo(item, 'package-card__blank') + '<strong>' + esc(item.name) + (withPrice ? '<small>' + money(item.cents) + '</small>' : '') + '</strong>' +
+      return '<li>' + photo(item, 'package-card__blank') + '<strong>' + esc(item.name) + (withPrice ? '<small>' + money(priceOf(item)) + '</small>' : '') + '</strong>' +
         (run.length ? '<select class="ui-select" aria-label="' + esc(item.name) + ' size" data-size="' + id + '"><option value="">Pick a size</option>' +
           run.map(function (size) { return '<option' + (values[id] === size ? ' selected' : '') + '>' + size + '</option>'; }).join('') + '</select>' : '<span class="size-list__size"><small>Size</small>One size</span>') + '</li>';
     }).join('');
@@ -617,6 +844,7 @@
     var wants = pack && (season.required || family.wants);
     var cents = pack ? costOf(pack.pieces) : 0;
     var showForm = wants && (onDash ? family.editing : !family.done);
+    var ships = season.ship === 'ship';
 
     $('family-ordered-wrap').hidden = !onDash;
     $('family-ordered').checked = family.ordered;
@@ -642,7 +870,7 @@
       $('family-total-label').textContent = pack.name + ' jersey package';
       $('family-total').textContent = money(cents);
       drawConfirm(pack, values);
-      $('family-hint').textContent = onDash ? '' : 'Paid today, with your first payment. You can change sizes later from your registration, until the jerseys are ordered.';
+      $('family-hint').textContent = onDash ? '' : (ships ? '' : AFFILIATE + ' hands out the jerseys. No shipping. ') + 'Paid today, with your first payment. You can change sizes later from your registration, until the jerseys are ordered.';
       $('family-hint').hidden = onDash;
       $('family-submit').textContent = onDash ? 'Save Sizes' : 'Continue';
       $('family-cancel').hidden = !onDash;
@@ -660,23 +888,226 @@
       var item = itemById(id);
       return '<li>' + photo(item, 'package-card__blank') + '<strong>' + esc(item.name) + '</strong><span class="size-list__size"><small>Size</small>' +
         (SIZES[item.sizes].length ? esc(family.sizes[id] || 'No size') : 'One size') + '</span></li>';
-    }).join('') : '';
+    }).join('') + extraCards() : '';
+    $('family-extras').hidden = onDash;
+    $('family-ship').hidden = onDash || !ships;
+    document.querySelectorAll('[data-address]').forEach(function (input) {
+      if (document.activeElement !== input) input.value = family.address[input.dataset.address];
+    });
+    if (showForm && !onDash) {
+      $('family-store').innerHTML = offeredGear().map(function (gear) { return storeCard(gear, true); }).join('');
+      $('family-cart').innerHTML = family.extras.map(function (line, index) {
+        var gear = gearById(line.gear);
+        var color = colorOf(gear, line.color);
+        return '<li>' + gearPhoto(gear, line.color, 'package-card__blank') + '<span><strong>' + esc(gear.name) + '</strong><small>' +
+          esc([color ? color.name : '', line.size ? 'size ' + line.size : 'One size'].filter(Boolean).join(', ')) + '</small></span>' +
+          '<strong>' + money(gear.cents) + '</strong>' +
+          '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-cart-remove="' + index + '" aria-label="Remove ' + esc(gearLabel(line)) + '">Remove</button></li>';
+      }).join('');
+      $('family-cart-wrap').hidden = !family.extras.length;
+    }
     if (onDash) {
       lines.innerHTML = '';
       $('family-after').textContent = !wants ? '' : family.ordered
         ? 'Your jerseys were ordered, so sizes can no longer be changed here. Contact ' + AFFILIATE + ' with a problem.'
-        : 'You can change sizes until ' + AFFILIATE + ' orders the jerseys.';
+        : (ships ? 'Ships to ' + addressLine() + '. ' : AFFILIATE + ' hands out the jerseys. ') + 'You can change sizes until the jerseys are ordered.';
       $('family-actions').innerHTML = wants && !family.ordered
         ? '<button class="ui-button ui-button--primary ui-button--sm" type="button" id="family-change">Change Jersey Sizes</button>' : '';
       $('family-badge').textContent = wants && family.ordered ? 'Jerseys ordered' : 'Registered';
     } else {
       lines.innerHTML = '<div><dt>Season fee</dt><dd>' + money(SEASON_FEE_CENTS) + '</dd></div>' +
         (wants ? '<div><dt>' + esc(pack.name) + ' jersey package, ' + count(pack.pieces.length) + '</dt><dd>' + money(cents) + '</dd></div>' : '') +
-        '<div><dt>Total</dt><dd>' + money(SEASON_FEE_CENTS + (wants ? cents : 0)) + '</dd></div>';
-      $('family-after').textContent = wants ? 'You can change sizes later from your registration, until the jerseys are ordered.' : '';
+        (wants ? family.extras.map(function (line) { return '<div><dt>' + esc(gearLabel(line)) + '</dt><dd>' + money(gearById(line.gear).cents) + '</dd></div>'; }).join('') : '') +
+        (wants && ships ? '<div><dt>Shipping</dt><dd>' + money(shipCents()) + '</dd></div>' : '') +
+        '<div><dt>Total</dt><dd>' + money(SEASON_FEE_CENTS + (wants ? cents + extrasCents() + shipCents() : 0)) + '</dd></div>';
+      $('family-after').textContent = wants ? (ships && family.done ? 'Ships to ' + addressLine() + '. ' : '') + 'You can change sizes later from your registration, until the jerseys are ordered.' : '';
       $('family-actions').innerHTML = family.done ? '<button class="ui-button ui-button--secondary ui-button--sm" type="button" id="family-again">' + (wants ? 'Change Sizes' : 'Back') + '</button>' : '';
       $('family-summary').hidden = showForm || !(family.done || (!season.required && !family.wants));
     }
+  }
+  /* Lead organization: who handles jerseys, and any affiliate set differently. */
+  /* Every change to how jerseys run is shown and confirmed before it is saved. */
+  function coverPanel(pend) {
+    return '<div class="autonomy-warning" role="group" aria-label="Confirm this change">' +
+      '<p><strong>' + esc(pend.who === 'everyone' ? 'Every affiliate' : pend.who) + ': ' + MODE_LABEL[pend.mode] + '</strong></p>' +
+      coversList(pend.mode) +
+      '<div class="button-row"><button class="ui-button ui-button--primary ui-button--sm" type="button" data-cover-go="yes">' +
+      (pend.mode === 'auto' ? 'Give Full Autonomy' : 'Confirm') + '</button>' +
+      '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-cover-go="cancel">Cancel</button></div></div>';
+  }
+  function drawWho() {
+    document.querySelectorAll('[data-who]').forEach(function (button) {
+      var on = button.dataset.who === handling.master;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('who-note').textContent = handling.master === 'org'
+      ? 'Jersey and shipping money is paid to Sample Club. Sample Club sets the prices and the shipping fee. Affiliates still choose to ship or hand out.'
+      : 'Jersey and shipping money is paid to each affiliate, and each affiliate sets its own shipping fee. They use Sample Club\'s items, packages and prices.';
+    if (document.activeElement !== $('org-fee')) $('org-fee').value = (orgShipCents / 100).toFixed(2);
+    document.querySelectorAll('[data-auto]').forEach(function (button) {
+      var on = (button.dataset.auto === 'yes') === handling.autonomy;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('auto-note').textContent = handling.autonomy
+      ? 'On. Every affiliate' + DISCLAIMER
+      : 'Off. With it, an affiliate adds its own pieces and sets its own prices and shipping.';
+    ['who', 'auto', 'special'].forEach(function (slot) {
+      $(slot + '-confirm').innerHTML = handling.pending && handling.pending.slot === slot ? coverPanel(handling.pending) : '';
+    });
+    $('covers-key').innerHTML = ['org', 'own', 'auto'].map(function (mode) {
+      return '<div><strong>' + MODE_LABEL[mode] + '</strong>' + coversList(mode) + '</div>';
+    }).join('');
+    var master = masterMode();
+    $('who-rows').innerHTML = AFFILIATES.map(function (name) {
+      var mode = handles(name);
+      var special = Boolean(handling.special[name]);
+      return '<tr><td class="ui-data-table__td">' + esc(name) + '</td>' +
+        '<td class="ui-data-table__td"><select class="ui-select" aria-label="How jerseys run for ' + esc(name) + '" data-special="' + esc(name) + '">' +
+        '<option value="">Same as everyone</option>' +
+        ['org', 'own', 'auto'].filter(function (each) { return each !== master; }).map(function (each) {
+          return '<option value="' + each + '"' + (special && mode === each ? ' selected' : '') + '>' + MODE_LABEL[each] + '</option>';
+        }).join('') + '</select></td>' +
+        '<td class="ui-data-table__td ui-data-table__cell--right">Paid to ' + esc(paidTo(name)) +
+        (special ? ' <span class="package-table__own">Special case: ' + MODE_LABEL[mode] + '</span>' : '') + '</td></tr>';
+    }).join('');
+  }
+  /* Affiliate that handles its own jerseys: its prices, and pieces of its own. */
+  function drawAffiliateItems() {
+    $('affiliate-items-card').hidden = !ownJerseys();
+    if (!ownJerseys()) { affItemEdit = null; return; }
+    $('affitem-add').hidden = Boolean(affItemEdit);
+    var e = affItemEdit;
+    $('affitem-slot').innerHTML = !e ? '' : '<form class="package-builder" id="affitem-form" novalidate>' +
+      '<div class="card-heading"><div><h3>' + (e.lead ? 'Your Price For ' + esc(e.name) : e.id ? 'Edit Item' : 'Add Item') + '</h3>' +
+      (e.lead ? '<p>Sample Club\'s price is ' + money(itemById(e.id).cents) + '.</p>' : '') + '</div></div>' +
+      '<div class="package-builder__fields">' +
+      (e.lead ? '' : '<label class="ui-field"><span class="ui-field__label">Item name</span><input class="ui-input" id="affitem-name" type="text" autocomplete="off" value="' + esc(e.name) + '"></label>') +
+      '<label class="ui-field"><span class="ui-field__label">Price</span><input class="ui-input" id="affitem-price" type="text" inputmode="decimal" placeholder="55.00" value="' + esc(e.price) + '"></label>' +
+      (e.lead ? '' : '<label class="ui-field"><span class="ui-field__label">Sizes</span><select class="ui-select" id="affitem-sizes">' +
+        [['run', 'Jersey and pants, YS to AXXL'], ['socks', 'Socks, S to XL'], ['hats', 'Hats, XS to L/XL']].map(function (o) {
+          return '<option value="' + o[0] + '"' + (o[0] === e.sizes ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></label>') + '</div>' +
+      (e.lead ? '' : '<ul class="color-rows"><li>' + (e.src ? '<img src="' + esc(e.src) + '" alt="">' : '<span class="color-rows__blank">No photo</span>') +
+        '<span>Picture of this piece</span><div class="button-row"><label class="ui-button ui-button--secondary ui-button--sm color-rows__photo">' +
+        '<input type="file" accept="image/*" id="affitem-file">' + (e.src ? 'Change Photo' : 'Add Photo') + '</label></div></li></ul>') +
+      '<p class="ui-field__error" id="affitem-error" role="alert" hidden></p>' +
+      '<div class="button-row"><button class="ui-button ui-button--primary" type="submit">' + (e.lead ? 'Save Price' : 'Save Item') + '</button>' +
+      '<button class="ui-button ui-button--tertiary" type="button" id="affitem-cancel">Cancel</button></div></form>';
+    $('affiliate-items').innerHTML = items.map(function (item) {
+      return '<li><div class="piece-tile">' + tileInside(item) +
+        (item.owner === 'affiliate' ? '<span class="piece-tile__sizes">Your own piece</span>'
+          : affPrices[item.id] != null ? '<span class="piece-tile__sizes">Your price</span>' : '') +
+        '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-affitem-edit="' + item.id + '">' +
+        (item.owner === 'affiliate' ? 'Edit' : 'Change Price') + '</button></div></li>';
+    }).join('');
+  }
+  function gearById(id) { return extraGear.find(function (gear) { return gear.id === id; }); }
+  function colorOf(gear, colorId) {
+    return gear.colors.find(function (color) { return color.id === colorId; }) || gear.colors[0] || null;
+  }
+  /* The picture for an item in one color: the color's own, else the item's. */
+  function gearPhoto(gear, colorId, blank) {
+    var color = colorOf(gear, colorId);
+    var from = color || gear;
+    var src = from.src || (from.photo ? 'img/gear/' + from.photo : '');
+    return src
+      ? '<img src="' + esc(src) + '" alt="' + esc(gear.name + (color ? ', ' + color.name : '')) + '">'
+      : '<span class="' + blank + '">No photo</span>';
+  }
+  function gearLabel(line) {
+    var gear = gearById(line.gear);
+    var color = colorOf(gear, line.color);
+    return gear.name + (color ? ', ' + color.name : '') + (line.size ? ', ' + line.size : '');
+  }
+  function extrasCents() {
+    return family.extras.reduce(function (sum, line) { return sum + gearById(line.gear).cents; }, 0);
+  }
+  /* One store card. The lead organization gets Edit; a family gets a size and Add To Order. */
+  function storeCard(gear, forFamily, readOnly) {
+    var pick = gearPick[gear.id] || (gearPick[gear.id] = { color: '', size: '' });
+    var color = colorOf(gear, pick.color);
+    pick.color = color ? color.id : '';
+    var run = SIZES[gear.sizes];
+    return '<li><div class="store-card">' + gearPhoto(gear, pick.color, 'store-card__blank') +
+      '<strong>' + esc(gear.name) + '</strong><span class="store-card__price">' + money(gear.cents) + '</span>' +
+      (color ? '<span class="store-card__label">Color: ' + esc(color.name) + '</span>' +
+        '<div class="reg-signups-filter store-card__colors" role="group" aria-label="' + esc(gear.name) + ' color">' +
+        gear.colors.map(function (each) {
+          var on = each.id === pick.color;
+          return '<button class="reg-signups-filter-link' + (on ? ' is-active' : '') + '" type="button" aria-pressed="' + on + '" data-gear-color="' + gear.id + ':' + each.id + '">' + esc(each.name) + '</button>';
+        }).join('') + '</div>' : '') +
+      '<div class="store-card__foot">' + (forFamily
+        ? (run.length ? '<select class="ui-select" aria-label="' + esc(gear.name) + ' size" data-gear-size="' + gear.id + '"><option value="">Pick a size</option>' +
+            run.map(function (size) { return '<option' + (pick.size === size ? ' selected' : '') + '>' + size + '</option>'; }).join('') + '</select>'
+            : '<span class="store-card__label">One size</span>') +
+          '<p class="ui-field__error" role="alert" data-gear-error="' + gear.id + '" hidden></p>' +
+          '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-gear-buy="' + gear.id + '">Add To Order</button>'
+        : '<span class="store-card__label">' + sizeText(gear.sizes) + '</span>' +
+          (readOnly ? '<span class="store-card__label">From Sample Club</span>'
+            : '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-gear-edit="' + gear.id + '">Edit</button>')) +
+      '</div></div></li>';
+  }
+  function colorRow(from, key, label) {
+    var src = from.src || (from.photo ? 'img/gear/' + from.photo : '');
+    return '<li>' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="color-rows__blank">No photo</span>') +
+      (key === 'item' ? '<span>' + label + '</span>'
+        : '<label class="ui-field"><span class="ui-field__label">Color name</span><input class="ui-input" type="text" autocomplete="off" placeholder="Navy" data-color-name="' + key + '" value="' + esc(from.name) + '"></label>') +
+      '<div class="button-row"><label class="ui-button ui-button--secondary ui-button--sm color-rows__photo"><input type="file" accept="image/*" data-color-file="' + key + '">' + (src ? 'Change Photo' : 'Add Photo') + '</label>' +
+      (key === 'item' ? '' : '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-color-remove="' + key + '">Remove</button>') + '</div></li>';
+  }
+  function gearEditorHtml() {
+    var g = gearEdit;
+    return '<form class="package-builder" id="gear-form" novalidate>' +
+      '<div class="card-heading"><div><h3>' + (g.id ? 'Edit Extra Gear' : 'Add Extra Gear') + '</h3></div></div>' +
+      '<div class="package-builder__fields">' +
+      '<label class="ui-field"><span class="ui-field__label">Item name</span><input class="ui-input" id="gear-name" type="text" autocomplete="off" placeholder="Dry Fit" value="' + esc(g.name) + '"></label>' +
+      '<label class="ui-field"><span class="ui-field__label">Price</span><input class="ui-input" id="gear-price" type="text" inputmode="decimal" placeholder="25.00" value="' + esc(g.price) + '"></label>' +
+      '<label class="ui-field"><span class="ui-field__label">Sizes</span><select class="ui-select" id="gear-sizes">' +
+      [['run', 'Shirts, YS to AXXL'], ['socks', 'Socks, S to XL'], ['hats', 'Hats, XS to L/XL'], ['one', 'One size']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === g.sizes ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<fieldset class="ui-fieldset"><legend class="ui-fieldset__legend">Colors</legend>' +
+      '<p class="ui-field__hint">Families see the picture of the color they pick.</p>' +
+      '<ul class="color-rows">' + (g.colors.length
+        ? g.colors.map(function (color, index) { return colorRow(color, index, ''); }).join('')
+        : colorRow(g, 'item', 'One color. Its picture.')) + '</ul>' +
+      '<div class="button-row"><button class="ui-button ui-button--secondary ui-button--sm" type="button" id="color-add">+ Add Color</button></div></fieldset>' +
+      '<p class="ui-field__error" id="gear-error" role="alert" hidden></p>' +
+      '<div class="button-row"><button class="ui-button ui-button--primary" type="submit">Save Extra Gear</button>' +
+      '<button class="ui-button ui-button--tertiary" type="button" id="gear-cancel">Cancel</button></div></form>';
+  }
+  /* Keep what was typed before the form is drawn again. */
+  function syncGearEdit() {
+    if (!gearEdit || !$('gear-form')) return;
+    gearEdit.name = $('gear-name').value;
+    gearEdit.price = $('gear-price').value;
+    gearEdit.sizes = $('gear-sizes').value;
+    document.querySelectorAll('[data-color-name]').forEach(function (input) {
+      gearEdit.colors[Number(input.dataset.colorName)].name = input.value;
+    });
+  }
+  function orgGear() { return extraGear.filter(function (gear) { return gear.owner !== 'affiliate'; }); }
+  /* What this affiliate's families can buy: the lead organization's extra gear, and its
+     own when it has full jersey autonomy. */
+  function offeredGear() { return ownJerseys() ? extraGear : orgGear(); }
+  function drawGear() {
+    $('gear-editor-slot').innerHTML = gearEdit && viewer === 'org' ? gearEditorHtml() : '';
+    $('aff-gear-editor-slot').innerHTML = gearEdit && viewer === 'affiliate' ? gearEditorHtml() : '';
+    $('gear-add').hidden = Boolean(gearEdit);
+    $('aff-gear-add').hidden = Boolean(gearEdit);
+    $('fan-grid').innerHTML = orgGear().map(function (gear) { return storeCard(gear, false); }).join('');
+    $('aff-gear-card').hidden = !ownJerseys();
+    $('aff-gear-grid').innerHTML = ownJerseys() ? extraGear.map(function (gear) { return storeCard(gear, false, gear.owner !== 'affiliate'); }).join('') : '';
+  }
+  function extraCards() {
+    return family.extras.map(function (line) {
+      var gear = gearById(line.gear);
+      var color = colorOf(gear, line.color);
+      return '<li>' + gearPhoto(gear, line.color, 'package-card__blank') + '<strong>' + esc(gear.name) + (color ? '<small>' + esc(color.name) + '</small>' : '') + '</strong>' +
+        '<span class="size-list__size"><small>Size</small>' + esc(line.size || 'One size') + '</span></li>';
+    }).join('');
   }
   function drawSeason() {
     season.all = usableId(season.all);
@@ -691,6 +1122,19 @@
     $('need-note').textContent = season.required
       ? 'Every player gets the package and pays for it when they register.'
       : 'Each family chooses whether to add the package when they register.';
+    document.querySelectorAll('[data-ship]').forEach(function (button) {
+      var on = button.dataset.ship === season.ship;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    var own = paysAffiliate();
+    $('ship-note').textContent = season.ship === 'ship'
+      ? (own ? 'Families enter an address when they register. You set the shipping fee, and it is paid to ' + AFFILIATE + '.'
+          : 'Families enter an address when they register. Shipping is ' + money(orgShipCents) + ' per player, set by Sample Club and paid to Sample Club.')
+      : (own ? 'You order the jerseys and hand them out. No shipping fee.'
+          : 'Sample Club orders the jerseys and sends them to your affiliate director to hand out. No shipping fee.');
+    $('season-fee-wrap').hidden = !(own && season.ship === 'ship');
+    if (document.activeElement !== $('season-fee')) $('season-fee').value = (season.shipCents / 100).toFixed(2);
     $('season-split').checked = season.split;
     $('season-table').hidden = !season.split;
     $('season-rows').innerHTML = divisions.map(function (division) {
@@ -718,7 +1162,7 @@
       (options.chosen ? '<span class="ui-badge ui-badge--success">Chosen</span>' : '') + '</div>' +
       '<ul class="package-card__pieces">' + pack.pieces.map(function (id) {
         var item = itemById(id);
-        return '<li>' + photo(item, 'package-card__blank') + '<span>' + esc(item.name) + '<small>' + sizeText(item.sizes) + '</small></span><span>' + money(item.cents) + '</span></li>';
+        return '<li>' + photo(item, 'package-card__blank') + '<span>' + esc(item.name) + '<small>' + sizeText(item.sizes) + '</small></span><span>' + money(priceOf(item)) + '</span></li>';
       }).join('') + '</ul>' +
       '<div class="package-card__cost"><span>Package price</span><strong>' + money(costOf(pack.pieces)) + '</strong></div>' +
       '<div class="button-row">' + options.foot + '</div></article>';
@@ -750,7 +1194,7 @@
       (builder.target ? '<p>For ' + esc(builder.who) + '. It is also saved to Jersey Management.</p>' : '') + '</div></div>' +
       '<label class="ui-field"><span class="ui-field__label">Package name</span><input class="ui-input" id="builder-name" type="text" autocomplete="off" placeholder="Tier 1" value="' + esc(builder.name) + '"></label>' +
       '<fieldset class="ui-fieldset"><legend class="ui-fieldset__legend">Pieces in this package</legend><ul class="piece-grid">' +
-      items.map(function (item) {
+      (builder.owner === 'org' ? orgItems() : affiliateItems()).map(function (item) {
         return '<li><label class="piece-tile"><input type="checkbox" data-piece="' + item.id + '"' + (builder.pieces.indexOf(item.id) >= 0 ? ' checked' : '') + '>' + tileInside(item) + '</label></li>';
       }).join('') + '</ul></fieldset>' +
       '<div class="package-builder__foot"><p class="package-builder__total" aria-live="polite" id="builder-total"></p>' +
@@ -798,8 +1242,10 @@
     var org = packages.filter(function (pack) { return pack.owner === 'org'; });
     var own = packages.filter(function (pack) { return pack.owner === 'affiliate'; });
 
-    $('item-grid').innerHTML = tiles(items, true);
-    $('fan-grid').innerHTML = tiles(fanGear);
+    $('item-grid').innerHTML = tiles(orgItems(), true);
+    drawWho();
+    drawAffiliateItems();
+    drawGear();
     $('org-packages').innerHTML = org.length ? org.map(function (pack) {
       var by = pack.chosenBy.length ? 'Chosen by ' + pack.chosenBy.join(', ') : 'No affiliate has chosen it yet';
       return card(pack, { line: by, foot: editButtons(pack) });
@@ -812,14 +1258,19 @@
     $('affiliate-packages').innerHTML = org.length ? org.map(function (pack) {
       return card(pack, { chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0, line: count(pack.pieces.length), foot: chooseButton(pack) });
     }).join('') : empty('No packages yet', 'Your lead organization has not made a package.');
-    $('affiliate-build').hidden = !allowOwn;
+    $('affiliate-build').hidden = !mayBuild();
+    $('affiliate-note').textContent = ownJerseys()
+      ? 'You run your own jerseys. You set the prices and shipping, and jersey and shipping money is paid to ' + AFFILIATE + '.'
+      : paysAffiliate()
+        ? 'You handle jerseys. Sample Club sets the prices, and jersey and shipping money is paid to ' + AFFILIATE + '.'
+        : 'Choose as many as you need. Sample Club sets the prices, and jersey money is paid to Sample Club.';
     $('affiliate-own-card').hidden = !own.length;
-    $('affiliate-own-note').textContent = allowOwn ? 'Built from your lead organization\'s item list.' : 'Your lead organization has turned off making and changing your own packages.';
+    $('affiliate-own-note').textContent = ownJerseys() ? 'Built from your items.' : mayBuild() ? 'Built from your lead organization\'s item list.' : 'Your lead organization has turned off making and changing your own packages.';
     $('affiliate-own').innerHTML = own.map(function (pack) {
       return card(pack, {
         chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0,
         line: count(pack.pieces.length),
-        foot: confirming === pack.id ? editButtons(pack) : chooseButton(pack) + (allowOwn ? editButtons(pack) : '')
+        foot: confirming === pack.id ? editButtons(pack) : chooseButton(pack) + (mayBuild() ? editButtons(pack) : '')
       });
     }).join('');
 
@@ -992,6 +1443,14 @@
       var problem = missing.length
         ? 'Pick a size for ' + missing.map(function (id) { return itemById(id).name; }).join(', ') + '.'
         : !family.confirmed ? 'Tick "These sizes are correct" to continue.' : '';
+      var needs = !family.editing && season.ship === 'ship' && !missing.length
+        ? ['name', 'street', 'city', 'state', 'zip'].filter(function (key) { return !family.address[key].trim(); }) : [];
+      if (needs.length) {
+        $('family-error').textContent = 'Enter your shipping address.';
+        $('family-error').hidden = false;
+        document.querySelector('[data-address="' + needs[0] + '"]').focus();
+        return;
+      }
       $('family-error').textContent = problem;
       $('family-error').hidden = !problem;
       if (problem) {
@@ -1004,6 +1463,217 @@
       say(family.stage === 'dashboard' ? 'Sizes saved. ' + AFFILIATE + ' has been told.' : 'Sizes saved.');
       $('banner').scrollIntoView({ block: 'center' });
     }
+  });
+
+  /* Who handles jerseys, shipping, the address, and an affiliate's own items. */
+  function readFee(input, errorId) {
+    var text = input.value.trim().replace(/^\$/, '');
+    var ok = /^\d+(\.\d{1,2})?$/.test(text);
+    $(errorId).hidden = ok;
+    return ok ? Math.round(Number(text) * 100) : null;
+  }
+  document.addEventListener('click', function (event) {
+    var b = event.target.closest('button');
+    if (!b) return;
+    var d = b.dataset;
+    if (d.viewer || d.tab) {
+      handling.pending = null; gearEdit = null; drawWho(); drawGear();
+    } else if (d.who) {
+      if (d.who === handling.master) return;
+      handling.pending = { slot: 'who', who: 'everyone', mode: d.who };
+      say(''); render(); $('who-confirm').querySelector('button').focus();
+    } else if (d.auto) {
+      if ((d.auto === 'yes') === handling.autonomy) return;
+      handling.pending = { slot: 'auto', who: 'everyone', mode: d.auto === 'yes' ? 'auto' : handling.master };
+      say(''); render(); $('auto-confirm').querySelector('button').focus();
+    } else if (d.coverGo) {
+      var pend = handling.pending;
+      handling.pending = null;
+      if (d.coverGo === 'cancel') { render(); return; }
+      if (pend.slot === 'who') handling.master = pend.mode;
+      else if (pend.slot === 'auto') handling.autonomy = pend.mode === 'auto';
+      else handling.special[pend.who] = pend.mode;
+      AFFILIATES.forEach(function (name) { if (handling.special[name] === masterMode()) delete handling.special[name]; });
+      render();
+      say('Saved. ' + (pend.who === 'everyone' ? 'Every affiliate' : pend.who) + ': ' + MODE_LABEL[pend.mode] + '. Jersey and shipping money is paid to ' +
+        (pend.mode === 'org' ? 'Sample Club' : pend.who === 'everyone' ? 'each affiliate' : pend.who) + '.');
+    } else if (d.ship) {
+      season.ship = d.ship;
+      render();
+      say(d.ship === 'ship' ? 'Saved. Jerseys ship to each family.' : 'Saved. Jerseys are handed out.');
+    } else if (b.id === 'affitem-add' || d.affitemEdit) {
+      var from = d.affitemEdit && itemById(d.affitemEdit);
+      affItemEdit = from
+        ? { id: from.id, lead: from.owner !== 'affiliate', name: from.name, price: (priceOf(from) / 100).toFixed(2), sizes: from.sizes, src: from.src || '' }
+        : { id: null, lead: false, name: '', price: '', sizes: 'run', src: '' };
+      say('');
+      drawAffiliateItems();
+      $('affitem-form').scrollIntoView({ block: 'start' });
+      $(affItemEdit.lead ? 'affitem-price' : 'affitem-name').focus({ preventScroll: true });
+    } else if (b.id === 'affitem-cancel') {
+      affItemEdit = null;
+      drawAffiliateItems();
+    }
+  });
+  document.addEventListener('input', function (event) {
+    var key = event.target.dataset && event.target.dataset.address;
+    if (key) { family.address[key] = event.target.value; $('family-error').hidden = true; }
+  });
+  document.addEventListener('change', function (event) {
+    var target = event.target;
+    if (target.dataset && target.dataset.special) {
+      /* Nothing is saved yet: show what the pick covers and ask first. */
+      handling.pending = { slot: 'special', who: target.dataset.special, mode: target.value || masterMode() };
+      say('');
+      render();
+      $('special-confirm').querySelector('button').focus();
+    } else if (target.id === 'org-fee') {
+      var fee = readFee(target, 'org-fee-error');
+      if (fee != null) { orgShipCents = fee; render(); say('Saved. Shipping is ' + money(fee) + ' per player.'); }
+    } else if (target.id === 'season-fee') {
+      var own = readFee(target, 'season-fee-error');
+      if (own != null) { season.shipCents = own; render(); say('Saved. Shipping is ' + money(own) + ' per player.'); }
+    } else if (target.id === 'affitem-file' && target.files[0]) {
+      /* Prototype only: the picture is shown from this browser, nothing is uploaded. */
+      affItemEdit.name = $('affitem-name').value;
+      affItemEdit.price = $('affitem-price').value;
+      affItemEdit.sizes = $('affitem-sizes').value;
+      affItemEdit.src = URL.createObjectURL(target.files[0]);
+      drawAffiliateItems();
+    }
+  });
+  document.addEventListener('submit', function (event) {
+    if (event.target.id !== 'affitem-form') return;
+    event.preventDefault();
+    var e = affItemEdit;
+    var name = e.lead ? e.name : $('affitem-name').value.trim();
+    var price = $('affitem-price').value.trim().replace(/^\$/, '');
+    var wrong = !name ? 'Name this item.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
+    if (wrong) {
+      $('affitem-error').textContent = wrong;
+      $('affitem-error').hidden = false;
+      $(!name ? 'affitem-name' : 'affitem-price').focus();
+      return;
+    }
+    var cents = Math.round(Number(price) * 100);
+    if (e.lead) {
+      if (cents === itemById(e.id).cents) delete affPrices[e.id]; else affPrices[e.id] = cents;
+    } else if (e.id) {
+      var was = itemById(e.id);
+      was.name = name; was.cents = cents; was.sizes = $('affitem-sizes').value; was.src = e.src;
+    } else {
+      items.push({ id: 'i' + nextId++, owner: 'affiliate', name: name, cents: cents, photo: null, src: e.src, sizes: $('affitem-sizes').value });
+    }
+    affItemEdit = null;
+    render();
+    say(e.lead ? name + ' is now ' + money(cents) + ' in your packages.' : name + ' saved to your items.');
+    $('banner').scrollIntoView({ block: 'center' });
+  });
+
+  /* Extra gear: the store cards, the family's order, and the lead organization's form. */
+  function shown() { return $('view-' + viewer); }
+  document.addEventListener('click', function (event) {
+    var b = event.target.closest('button');
+    if (!b) return;
+    var d = b.dataset;
+    if (d.gearColor) {
+      var parts = d.gearColor.split(':');
+      gearPick[parts[0]].color = parts[1];
+      render();
+      shown().querySelector('[data-gear-color="' + d.gearColor + '"]').focus();
+    } else if (d.gearBuy) {
+      var gear = gearById(d.gearBuy);
+      var pick = gearPick[gear.id];
+      if (SIZES[gear.sizes].length && !pick.size) {
+        var error = shown().querySelector('[data-gear-error="' + gear.id + '"]');
+        error.textContent = 'Pick a size first.';
+        error.hidden = false;
+        shown().querySelector('[data-gear-size="' + gear.id + '"]').focus();
+        return;
+      }
+      var line = { gear: gear.id, color: pick.color, size: pick.size };
+      family.extras.push(line);
+      family.confirmed = false;
+      pick.size = '';
+      render();
+      say(gearLabel(line) + ' added to your order.');
+    } else if (d.cartRemove) {
+      var gone = family.extras.splice(Number(d.cartRemove), 1)[0];
+      family.confirmed = false;
+      render();
+      say(gearLabel(gone) + ' removed.');
+    } else if (b.id === 'gear-add' || b.id === 'aff-gear-add' || d.gearEdit) {
+      var from = d.gearEdit && gearById(d.gearEdit);
+      gearEdit = from
+        ? { id: from.id, owner: from.owner, name: from.name, price: (from.cents / 100).toFixed(2), sizes: from.sizes, photo: from.photo, src: from.src,
+            colors: from.colors.map(function (color) { return { id: color.id, name: color.name, photo: color.photo, src: color.src }; }) }
+        : { id: null, owner: viewer === 'affiliate' ? 'affiliate' : 'org', name: '', price: '', sizes: 'run', photo: null, src: '', colors: [] };
+      say('');
+      drawGear();
+      $('gear-form').scrollIntoView({ block: 'start' });
+      $('gear-name').focus({ preventScroll: true });
+    } else if (b.id === 'color-add') {
+      syncGearEdit();
+      gearEdit.colors.push({ id: 'c' + nextId++, name: '', photo: null, src: '' });
+      drawGear();
+      var names = document.querySelectorAll('[data-color-name]');
+      names[names.length - 1].focus();
+    } else if (d.colorRemove) {
+      syncGearEdit();
+      gearEdit.colors.splice(Number(d.colorRemove), 1);
+      drawGear();
+      $('color-add').focus();
+    } else if (b.id === 'gear-cancel') {
+      gearEdit = null;
+      drawGear();
+    }
+  });
+  document.addEventListener('change', function (event) {
+    var target = event.target;
+    if (!target.dataset) return;
+    if (target.dataset.gearSize) {
+      gearPick[target.dataset.gearSize].size = target.value;
+      shown().querySelector('[data-gear-error="' + target.dataset.gearSize + '"]').hidden = true;
+    } else if (target.dataset.colorFile !== undefined && target.files[0]) {
+      /* Prototype only: the picture is shown from this browser, nothing is uploaded. */
+      syncGearEdit();
+      var key = target.dataset.colorFile;
+      (key === 'item' ? gearEdit : gearEdit.colors[Number(key)]).src = URL.createObjectURL(target.files[0]);
+      drawGear();
+    }
+  });
+  document.addEventListener('submit', function (event) {
+    if (event.target.id !== 'gear-form') return;
+    event.preventDefault();
+    syncGearEdit();
+    var name = gearEdit.name.trim();
+    var price = gearEdit.price.trim().replace(/^\$/, '');
+    var colorNames = gearEdit.colors.map(function (color) { return color.name.trim(); });
+    var blank = colorNames.indexOf('');
+    var twice = colorNames.findIndex(function (each, index) {
+      return colorNames.some(function (other, at) { return at < index && other.toLowerCase() === each.toLowerCase(); });
+    });
+    var wrong = !name ? 'Name this item.'
+      : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 25 or 25.00.'
+      : blank >= 0 ? 'Name each color.'
+      : twice >= 0 ? 'Two colors have the same name.' : '';
+    if (wrong) {
+      $('gear-error').textContent = wrong;
+      $('gear-error').hidden = false;
+      var at = !name ? $('gear-name') : blank >= 0 ? document.querySelector('[data-color-name="' + blank + '"]')
+        : twice >= 0 ? document.querySelector('[data-color-name="' + twice + '"]') : $('gear-price');
+      at.focus();
+      return;
+    }
+    var saved = { id: gearEdit.id || 'g' + nextId++, owner: gearEdit.owner, name: name, cents: Math.round(Number(price) * 100), sizes: gearEdit.sizes,
+      photo: gearEdit.photo, src: gearEdit.src,
+      colors: gearEdit.colors.map(function (color, index) { return { id: color.id, name: colorNames[index], photo: color.photo, src: color.src }; }) };
+    var index = extraGear.findIndex(function (gear) { return gear.id === saved.id; });
+    if (index >= 0) extraGear[index] = saved; else extraGear.push(saved);
+    gearEdit = null;
+    render();
+    say(name + ' saved' + (saved.colors.length ? ' with ' + saved.colors.length + (saved.colors.length === 1 ? ' color.' : ' colors.') : '.'));
+    $('banner').scrollIntoView({ block: 'center' });
   });
 
   render();

@@ -134,6 +134,125 @@ have to pay that immediately, which also includes the down payment."
   jersey package and any extra apparel. Offline (check or cash): the season fee less the
   down payment, and nothing else.
 
+## Who handles jerseys, special cases, and shipping (his rulings, 2026-12-17; in the mockup)
+
+"Shipping goes to top org. It depends on what a club chooses with jerseys whether they
+want to ship or hand out. ... Maybe the host org can choose whether they want jersey money
+and shipping to go to affiliates because they are handling. Or whether the lead org
+handles it all."
+
+"I think we should have a master answer for the whole org. But be able to override and
+say maybe affiliate A handles theirs on their own. So we need an ability to have special
+circumstances. If an affiliate handles their own jerseys then all the money for jerseys
+and shipping goes to the affiliate."
+
+"The affiliate chooses that always [ship or hand out]. ... If an affiliate chooses to hand
+out their jerseys, we will buy the jerseys as CBU, and then it will go to the affiliate
+director's door and they will need to sort and get them out. Most will not choose this.
+But CBU will take all the jersey money."
+
+"I would say affiliate has ability to change prices." "Most of the time the main org will
+handle everything. But sometimes orgs aren't very organized so an affiliate may want to
+make their own jersey packages. Maybe there is a button in the main org side where it
+allows affiliates to make their own jerseys as they don't require a certain look."
+
+### His clarified model, later the same day (this is the one in the mockup)
+
+"The lead org has the option to pick how jerseys are handled. They are either handled by
+the lead org or by the affiliate. If it's lead org ... all jersey and shipping goes to
+main org. If an affiliate chooses to hand out jerseys, no shipping is charged to the
+families. Affiliates can still choose to have items shipped to their families or to hand
+them out. But they don't have the ability to choose shipping costs. If we choose handled
+by each affiliate the jersey money goes to the affiliate and it has the ability to choose
+shipping. This option the affiliate can choose any of the host org's jersey items and or
+packages that are pre made."
+
+"Then there's a different question. Which is can an affiliate make their own jerseys and
+have full autonomy with them. We can call this affiliate full jersey autonomy ... If that
+is yes then an affiliate chooses everything with jerseys. Such as price. Shipping if
+needed ... giving the affiliate the ability to add as many items as they want to their
+management section ... The affiliate can still choose to use items in the main org section
+too to build packages. This option has to come with some sort of disclaimer to the main
+org that if the affiliate has full autonomy that means they run their own jerseys and
+store and the main org doesn't collect that money or shipping or has a say in what they
+wear."
+
+Three ways jerseys can run for an affiliate:
+
+| | Lead organization handles | Affiliate handles | Full jersey autonomy |
+|---|---|---|---|
+| Jersey and shipping money | lead organization | affiliate | affiliate |
+| Shipping fee set by | lead organization | affiliate | affiliate |
+| Ship or hand out | affiliate picks | affiliate picks | affiliate picks |
+| Prices | lead organization | lead organization (my reading) | affiliate |
+| Pieces | lead organization's | lead organization's | its own, plus the lead organization's |
+| Packages | chooses, builds only if allowed | chooses or builds | chooses or builds |
+
+In the mockup, lead organization tab **Who Handles Jerseys**:
+
+- Question 1, **Who handles jerseys?** Sample Club, or Each Affiliate. The lead
+  organization's shipping fee per player sits under it.
+- Question 2, **Give affiliates full jersey autonomy?** Yes or No. Yes first shows the
+  disclaimer inline ("... runs its own jerseys and store. Sample Club is not paid the
+  jersey or shipping money and has no say in what they wear.") with Give Full Autonomy
+  and Cancel.
+- **Special Cases**: any one affiliate can be set differently from everyone else (his
+  earlier ruling). Giving one affiliate full autonomy shows the same disclaimer.
+- Affiliate with full autonomy: a **Your Items** section (Change Price on a lead
+  organization piece, + Add Item for its own pieces with a picture).
+- Season Jersey step: Ship To Each Family or Hand Out, always the affiliate's pick. Its
+  own shipping fee box shows only when the affiliate is paid.
+- Family: Shipping Address block and a Shipping line when the season ships.
+
+He confirmed, same day: yes, "affiliate handles" without full autonomy keeps the lead
+organization's prices; yes, full autonomy can go to everyone or to one affiliate; yes,
+with full autonomy "they can make extra gear on their own if they wish".
+
+"If full autonomy is clicked it needs to warn org first just in case it miss clicked. If
+we click affiliate handles I think there should be an explanation of what that covers.
+Same thing if chosen with the org. Just so people are 100% sure what's going on."
+
+- Every change on this tab (question 1, question 2, or a special case) opens an inline
+  panel first: who it is for, what that way covers in plain points, then Confirm (Give
+  Full Autonomy for autonomy) and Cancel. Nothing saves until Confirm.
+- A key under Special Cases always shows the three ways and what each covers.
+- Special case drop-down lists: Same as everyone, then the two ways that are not the
+  organization's own answer.
+- Full autonomy affiliate: a **Your Extra Gear** section with + Add Extra Gear (colors
+  and pictures, same form). Its families see the lead organization's extra gear and its
+  own. The lead organization does not see the affiliate's.
+
+My assumptions, not his rulings: one flat shipping fee per player; the family cannot
+change the address after registering; under full autonomy the lead organization's extra
+gear is still offered to that affiliate's families.
+
+## Extra gear, store style with colors (his ask, 2026-12-17)
+
+"For extra gear I almost want a store style option ... instead of having different pieces
+I can list different colors for the option as a picker. It would also be nice to add a
+picture for a different color. So each option I can attach a picture to it ... I would
+put a navy, powder, and white dry fit. I would then want to attach an image to each color
+so if they select it that's the color that shows in the picture."
+
+- Lead organization, Extra Gear tab (the mockup's old Fan Gear tab): one card per item.
+  Dry Fit is ONE item with three colors, not three items.
+- The item form has a **Colors** list. Each color has a name and its own picture
+  (Add Photo / Change Photo / Remove), and + Add Color. An item with no colors keeps one
+  picture of its own.
+- The card has a color picker. Pressing a color shows that color's picture.
+- Family, registering: an Extra Gear section under the jersey cards. Same card with the
+  color picker, a size, and Add To Order. A family can add the same item twice in
+  different colors or sizes. Added lines list the picture, color, size, price, Remove.
+- Extra gear shows on the confirmation and the dashboard as the same cards (color under
+  the name), and in the price lines and the total.
+- Adding or removing extra gear unticks "These sizes are correct".
+
+My assumptions, not his rulings: every extra gear item is offered on every season (today
+the season picks which add-ons to offer); one price per item whatever the color; a family
+cannot change extra gear after registering; no Delete on an item in the mockup (the app
+has one). A color with no picture shows "No photo". Not built in the app: today each
+color is its own item (Dry Fit - Navy, Dry Fit - Powder), so colors need the database.
+
 ## The season drop-down and Customize (his ask, 2026-12-17)
 
 "Can there be another option in there that says customize in case they don't go to the
