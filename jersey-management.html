@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jersey Management - CBU app piece</title>
+
+<!--
+  This links the real athengine stylesheet. Every class you use from
+  CHEATSHEET.md renders exactly as it does in the product.
+
+  Use the cheatsheet's components where they exist. If you need something it
+  does not have, build it: put the CSS in the data-new-components block below
+  and comment the component at its first use in the body.
+-->
+<link rel="stylesheet" href="https://cbu.athengine.com/proto.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page scaffolding. Leave this alone. */
+  :root {
+    --font-display-loaded: "Barlow Condensed";
+    --font-body-loaded: "Inter";
+  }
+  .proto-page { padding: 32px 24px 96px; }
+  .proto-page > * + * { margin-top: 24px; }
+</style>
+
+<style data-new-components>
+  /* proto-guide: the prototype's own "who is looking" bar. Scaffolding for this mockup
+     only, not a product component. */
+  .proto-guide { display: grid; gap: 10px; color: var(--text-on-dark, var(--white)); }
+  .proto-guide p { margin: 0; }
+  .proto-guide__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .proto-guide__check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+  .proto-guide__check input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+  /* hidden: the app's cards set their own display, so the hidden attribute has to win
+     for a piece that is closed. Scaffolding for this mockup's show and hide. */
+  [hidden] { display: none !important; }
+
+  /* button-row: a wrapping row of buttons under a form or a card. */
+  .button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* card-heading: a title and one quiet line at the top of a list card, with an optional
+     button on the right. */
+  .card-heading { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+  .card-heading > div { min-width: 0; }
+  .card-heading h2, .card-heading h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-heading p { margin: 2px 0 0; color: var(--muted); }
+
+  /* allow-choice: one org-wide Yes or No question with its answer beside it. Saves on the
+     press, like the app's other on and off settings. */
+  .allow-choice { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .allow-choice > div { min-width: 0; }
+  .allow-choice p { margin: 2px 0 0; color: var(--muted); }
+  .allow-choice__answers { display: flex; gap: 8px; }
+
+  /* piece-grid: the item list, one tile per piece with its photo, price and sizes. In the
+     package builder the same tile is a tick box: the whole tile is the press. */
+  .piece-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .piece-tile {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    padding: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface-strong);
+    color: var(--text);
+  }
+  .piece-tile img, .piece-tile__blank {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: var(--radius-card);
+    background: var(--white);
+  }
+  .piece-tile__blank { display: grid; place-items: center; color: var(--muted); border: 1px dashed var(--line-strong); }
+  .piece-tile strong { overflow-wrap: anywhere; }
+  .piece-tile__price { font-weight: 700; }
+  .piece-tile__sizes { color: var(--muted); font-size: 0.86rem; }
+  label.piece-tile { cursor: pointer; }
+  label.piece-tile:hover { border-color: var(--accent); }
+  label.piece-tile:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  label.piece-tile:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .piece-tile input { position: absolute; top: 16px; left: 16px; width: 24px; height: 24px; accent-color: var(--accent); cursor: pointer; }
+
+  /* package-grid and package-card: one jersey package, what is in it and what it costs. */
+  .package-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .package-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 14px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface-strong);
+    color: var(--text);
+  }
+  .package-card.is-chosen { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+  .package-card__top { display: flex; gap: 10px; align-items: start; justify-content: space-between; }
+  .package-card__top > div { min-width: 0; }
+  .package-card h3 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+  .package-card__top p { margin: 2px 0 0; color: var(--muted); }
+  .package-card__pieces { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .package-card__pieces li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .package-card__pieces img, .package-card__blank { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: var(--white); border: 1px solid var(--line); }
+  .package-card__pieces small { display: block; color: var(--muted); }
+  .package-card__cost { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line-strong); }
+  .package-card__cost strong { font-family: var(--font-display); font-size: 1.6rem; }
+
+  /* package-builder: the form that makes or edits a package. It opens in place, and its
+     foot keeps the running cost and Save in view while pieces are ticked. */
+  .package-builder { display: grid; gap: 16px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--surface); }
+  .package-builder > * { min-width: 0; }
+  .package-builder__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -16px -16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    background: var(--surface-strong);
+  }
+  .package-builder__total { margin: 0; }
+  .package-builder__total strong { display: block; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; }
+  .package-builder__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px 16px; }
+  .package-builder__fields > * { min-width: 0; }
+
+  /* package-pick: a package select with the cost of the pick beside it. */
+  .package-pick { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: end; }
+  .package-pick > .ui-field { flex: 1 1 260px; min-width: 0; max-width: 28rem; }
+  .package-pick__cost { margin: 0; }
+  .package-pick__cost strong { display: block; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; }
+
+  .package-pick__team { max-width: 22rem; }
+
+  /* size-list: one card per piece, spaced evenly. The photo, the name and the size are all
+     inside the same card, so a size is never matched to the wrong piece. */
+  .size-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .size-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--white);
+  }
+  .size-list img, .size-list .package-card__blank { width: 100%; height: 120px; object-fit: contain; border-radius: 8px; background: var(--white); }
+  .size-list strong { overflow-wrap: anywhere; }
+  .size-list small { display: block; color: var(--muted); font-weight: 400; }
+  .size-list select, .size-list__size { margin-top: auto; }
+  /* The size on file, read only: a bold size in the same spot the picker sits. */
+  .size-list__size { padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+  .size-list__size small { font-family: var(--font-body, inherit); font-size: 0.8rem; }
+  @media (max-width: 1099px) { .size-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .size-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .size-list img, .size-list .package-card__blank { height: 96px; }
+  }
+
+  /* order-lines: the family's price summary, one line per thing they pay for. */
+  .order-lines { display: grid; gap: 8px; margin: 0; }
+  .order-lines div { display: flex; justify-content: space-between; gap: 16px; }
+  .order-lines dd { margin: 0; font-weight: 700; white-space: nowrap; }
+  .order-lines--total div:last-child { padding-top: 10px; border-top: 1px solid var(--line-strong); font-size: 1.1rem; }
+
+  /* package-table: divisions and their teams, each with its own package pick. A division
+     row is a band; its teams sit under it, set in a little. */
+  .package-table select { width: 100%; min-width: 0; max-width: 22rem; }
+  .package-table .is-division > td { background: var(--surface); font-weight: 700; }
+  .package-table .is-team > td:first-child { padding-left: 32px; }
+  .muted-cost { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
+  .package-table__own { display: block; color: var(--green); font-weight: 600; font-size: 0.86rem; }
+  /* On a phone each division or team is a block: its name, the pick at full width, then
+     the cost. The column headings are kept for screen readers only. */
+  @media (max-width: 600px) {
+    .package-table, .package-table tbody { display: block; }
+    .package-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .package-table tr { display: grid; gap: 6px; padding: 12px; border-top: 1px solid var(--line); }
+    .package-table tr.is-division { background: var(--surface); border-top: 1px solid var(--line-strong); }
+    .package-table tr.is-team { padding-left: 24px; }
+    .package-table tr > td { display: block; padding: 0; border: 0; background: none; text-align: left; }
+    .package-table .is-team > td:first-child { padding-left: 0; }
+    .package-table select { max-width: none; }
+    .package-table__own { display: inline; }
+  }
+</style>
+</head>
+<body>
+
+<main class="proto-page theme-page-dark">
+
+  <!-- NEW COMPONENT: proto-guide
+       The prototype's own bar. Not part of the product: it lets one file show the page as
+       two different people. What one does, the other sees. -->
+  <div class="proto-guide">
+    <p><strong>Jersey Management.</strong> The lead organization lists its pieces and builds packages from them. Each affiliate chooses from those packages, or builds its own when the lead organization allows it.</p>
+    <div class="reg-signups-filter proto-guide__tabs" role="group" aria-label="Who is looking at the page">
+      <button class="reg-signups-filter-link is-active" type="button" data-viewer="org" aria-pressed="true">See It As The Lead Organization</button>
+      <button class="reg-signups-filter-link" type="button" data-viewer="affiliate" aria-pressed="false">See It As An Affiliate</button>
+      <button class="reg-signups-filter-link" type="button" data-viewer="season" aria-pressed="false">See The Affiliate's Season Setup</button>
+      <button class="reg-signups-filter-link" type="button" data-viewer="family" aria-pressed="false">See What A Family Sees</button>
+    </div>
+  </div>
+
+  <header class="ui-page-header">
+    <div class="portal-page-hero-copy">
+      <div class="portal-page-heading">
+        <div class="portal-page-heading-copy">
+          <p class="portal-page-eyebrow" id="eyebrow"></p>
+          <h1 id="page-title">Jersey Management</h1>
+          <span class="portal-page-title-rule" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <p class="status-message status-success" id="banner" role="status" hidden></p>
+
+  <!-- ===== THE LEAD ORGANIZATION ===== -->
+  <div class="grid" id="view-org">
+    <div class="ui-tab-row" role="tablist" aria-label="Jersey Management pages">
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="items">Item List</button>
+      <button class="ui-tab-chip is-active" type="button" role="tab" data-tab="packages">Packages</button>
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="fan">Fan Gear</button>
+    </div>
+
+    <section class="ui-card ui-card--pad-compact card grid" id="tab-items" hidden>
+      <!-- NEW COMPONENT: card-heading
+           A title, one quiet line and an optional button at the top of a list card. -->
+      <div class="card-heading">
+        <div><h2>Item List</h2><p>Every jersey piece you offer, at the price you set. Packages are built from these.</p></div>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" id="item-open">+ Add Item</button>
+      </div>
+      <form class="package-builder" id="item-form" hidden novalidate>
+        <div class="package-builder__fields">
+          <label class="ui-field"><span class="ui-field__label">Item name</span><input class="ui-input" id="item-name" type="text" autocomplete="off"></label>
+          <label class="ui-field"><span class="ui-field__label">Price</span><input class="ui-input" id="item-price" type="text" inputmode="decimal" placeholder="55.00"></label>
+          <label class="ui-field"><span class="ui-field__label">Sizes</span>
+            <select class="ui-select" id="item-sizes">
+              <option value="run">Jersey and pants, YS to AXXL</option>
+              <option value="socks">Socks, S to XL</option>
+              <option value="hats">Hats, XS to L/XL</option>
+            </select>
+          </label>
+        </div>
+        <p class="ui-field__error" id="item-error" role="alert" hidden></p>
+        <div class="button-row">
+          <button class="ui-button ui-button--primary" type="submit" id="item-submit">Add Item</button>
+          <button class="ui-button ui-button--tertiary" type="button" id="item-cancel">Cancel</button>
+        </div>
+      </form>
+      <!-- NEW COMPONENT: piece-grid, piece-tile
+           One tile per piece: photo, name, price, sizes. The package builder uses the same
+           tile as a tick box. Nothing in the cheatsheet has a photo tile. -->
+      <ul class="piece-grid" id="item-grid"></ul>
+    </section>
+
+    <div class="grid" id="tab-packages">
+      <section class="ui-card ui-card--pad-compact card">
+        <!-- NEW COMPONENT: allow-choice
+             One org-wide Yes or No question, saved on the press. -->
+        <div class="allow-choice">
+          <div>
+            <strong id="allow-label">Let affiliates create their own packages?</strong>
+            <p id="allow-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="allow-label">
+            <button class="reg-signups-filter-link" type="button" data-allow="yes">Yes</button>
+            <button class="reg-signups-filter-link" type="button" data-allow="no">No</button>
+          </div>
+        </div>
+      </section>
+      <section class="ui-card ui-card--pad-compact card grid">
+        <div class="card-heading">
+          <div><h2>Your Packages</h2><p>Every affiliate can choose from these. A package's price is the total of its items. Jersey money is paid to you.</p></div>
+          <button class="ui-button ui-button--primary ui-button--sm" type="button" data-build="org">+ Create Package</button>
+        </div>
+        <div data-builder="org"></div>
+        <!-- NEW COMPONENT: package-grid, package-card
+             One package: its pieces with photos, sizes and prices, then the cost. The lead
+             organization edits it, an affiliate chooses it. Cards are drawn by the script
+             at the end of this file, and so is the package-builder form above them. -->
+        <div class="package-grid" id="org-packages"></div>
+      </section>
+      <section class="ui-card ui-card--pad-compact card grid" id="made-by-affiliates">
+        <div class="card-heading"><div><h2>Made By Affiliates</h2><p>Only the affiliate that made a package can use it.</p></div></div>
+        <div class="package-grid" id="org-sees-own"></div>
+      </section>
+    </div>
+
+    <section class="ui-card ui-card--pad-compact card grid" id="tab-fan" hidden>
+      <div class="card-heading"><div><h2>Fan Gear</h2><p>Add-on gear a parent can choose. It is not part of a jersey package.</p></div></div>
+      <ul class="piece-grid" id="fan-grid"></ul>
+    </section>
+  </div>
+
+  <!-- ===== AN AFFILIATE ===== -->
+  <div class="grid" id="view-affiliate" hidden>
+    <section class="ui-card ui-card--pad-compact card grid">
+      <div class="card-heading">
+        <div><h2>Choose Your Packages</h2><p>Season setup offers the packages you choose here. Choose as many as you need. Sample Club sets the prices, and jersey money is paid to Sample Club.</p></div>
+        <button class="ui-button ui-button--primary ui-button--sm" type="button" data-build="affiliate" id="affiliate-build">Create Your Own Package</button>
+      </div>
+      <div data-builder="affiliate"></div>
+      <div class="package-grid" id="affiliate-packages"></div>
+    </section>
+    <section class="ui-card ui-card--pad-compact card grid" id="affiliate-own-card">
+      <div class="card-heading"><div><h2>Packages You Made</h2><p id="affiliate-own-note"></p></div></div>
+      <div class="package-grid" id="affiliate-own"></div>
+    </section>
+  </div>
+
+  <!-- ===== THE AFFILIATE'S SEASON SETUP, JERSEY STEP ===== -->
+  <div class="grid" id="view-season" hidden>
+    <section class="ui-card ui-card--pad-compact card grid">
+      <div class="card-heading">
+        <div><h2>Jersey Package</h2><p>Which package each team's families get when they register. This step is in season setup and in the season registration wizard.</p></div>
+        <button class="ui-button ui-button--secondary ui-button--sm" type="button" data-viewer="affiliate">Jersey Management</button>
+      </div>
+      <div class="grid" id="season-body">
+        <!-- NEW COMPONENT: package-pick
+             A package select with its cost beside it. Used for the all-teams package, and
+             again in each division and team row. -->
+        <div class="package-pick package-pick--lead">
+          <label class="ui-field">
+            <span class="ui-field__label">Package for all teams</span>
+            <select class="ui-select" id="season-all"></select>
+          </label>
+          <p class="package-pick__cost" id="season-all-cost"></p>
+        </div>
+        <div class="allow-choice">
+          <div>
+            <strong id="need-label">Is the jersey package required?</strong>
+            <p id="need-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="need-label">
+            <button class="reg-signups-filter-link" type="button" data-need="yes">Required</button>
+            <button class="reg-signups-filter-link" type="button" data-need="no">Optional</button>
+          </div>
+        </div>
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" type="checkbox" id="season-split">
+          <span class="ui-checkbox__label">Use a different package for some divisions or teams</span>
+        </label>
+        <!-- NEW COMPONENT: package-table
+             One row per division, then its teams. Each has its own package pick. A team
+             follows its division and a division follows the season until one is picked.
+             On a phone each row is a block with the pick at full width. -->
+        <table class="ui-data-table package-table" id="season-table" aria-label="Package by division and team" hidden>
+          <thead class="ui-data-table__head">
+            <tr>
+              <th scope="col" class="ui-data-table__th">Division or team</th>
+              <th scope="col" class="ui-data-table__th">Package</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Package price</th>
+            </tr>
+          </thead>
+          <tbody class="ui-data-table__body" id="season-rows"></tbody>
+        </table>
+        <div data-builder="season"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== A FAMILY: REGISTERING, THEN THEIR OWN DASHBOARD ===== -->
+  <div class="grid" id="view-family" hidden>
+    <!-- Prototype only: which team this family is on, where they are, and whether the
+         club has placed the jersey order yet. -->
+    <div class="proto-guide package-builder__fields">
+      <label class="ui-field">
+        <span>Prototype only, their team</span>
+        <select class="ui-select" id="family-team"></select>
+      </label>
+      <div>
+        <span>Prototype only, where they are</span>
+        <div class="reg-signups-filter proto-guide__tabs" role="group" aria-label="Where the family is">
+          <button class="reg-signups-filter-link" type="button" data-stage="register">Registering</button>
+          <button class="reg-signups-filter-link" type="button" data-stage="dashboard">Their Dashboard After</button>
+        </div>
+      </div>
+      <label class="proto-guide__check" id="family-ordered-wrap">
+        <input type="checkbox" id="family-ordered">
+        <span>Prototype only, the club has ordered the jerseys</span>
+      </label>
+    </div>
+
+    <section class="ui-card ui-card--pad-compact card grid">
+      <div class="card-heading">
+        <div><h2 id="family-heading">Jersey Package</h2><p id="family-line"></p></div>
+        <span class="ui-badge ui-badge--success" id="family-badge" hidden></span>
+      </div>
+      <div id="family-none"></div>
+
+      <label class="ui-checkbox" id="family-wants-wrap">
+        <input class="ui-checkbox__input" type="checkbox" id="family-wants">
+        <span class="ui-checkbox__label" id="family-wants-label"></span>
+      </label>
+
+      <!-- NEW COMPONENT: size-list
+           One card per piece in the team's package: its photo, name, price and the size
+           to pick, all in the one card. Then the package price. Used when registering, and again to change sizes afterward. -->
+      <form class="grid" id="family-form" novalidate>
+        <ul class="size-list" id="family-pieces"></ul>
+        <div class="package-card__cost" id="family-cost"><span id="family-total-label"></span><strong id="family-total"></strong></div>
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" type="checkbox" id="family-confirm">
+          <span class="ui-checkbox__label" id="family-confirm-label">These sizes are correct</span>
+        </label>
+        <p class="ui-field__hint" id="family-hint"></p>
+        <p class="ui-field__error" id="family-error" role="alert" hidden></p>
+        <div class="button-row">
+          <button class="ui-button ui-button--primary" type="submit" id="family-submit">Continue</button>
+          <button class="ui-button ui-button--tertiary" type="button" id="family-cancel" hidden>Cancel</button>
+        </div>
+      </form>
+
+      <!-- NEW COMPONENT: order-lines
+           A short list of label and value lines. Here: the price summary while
+           registering, and the sizes on file on the family's dashboard. -->
+      <div class="grid" id="family-summary" hidden>
+        <ul class="size-list size-list--read" id="family-sizes" aria-label="Sizes on file"></ul>
+        <dl class="order-lines" id="family-lines"></dl>
+        <p class="ui-field__hint" id="family-after"></p>
+        <div class="button-row" id="family-actions"></div>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function () {
+  var SIZES = {
+    run: ['YS', 'YM', 'YL', 'YXL', 'AS', 'AM', 'AL', 'AXL', 'AXXL'],
+    socks: ['S', 'M', 'L', 'XL'],
+    hats: ['XS', 'S/M', 'M/L', 'L/XL'],
+    one: []
+  };
+  /* Prices are in cents. Sample prices, the same ones gear-library.html uses. */
+  var items = [
+    { id: 'white-jersey', name: 'White Jersey', cents: 5500, photo: 'white-jersey.png', sizes: 'run' },
+    { id: 'navy-jersey', name: 'Navy Jersey', cents: 5500, photo: 'navy-jersey.png', sizes: 'run' },
+    { id: 'navy-pin-jersey', name: 'Navy Pinstripe Jersey', cents: 5500, photo: 'navy-pinstripe-jersey.png', sizes: 'run' },
+    { id: 'powder-pin-jersey', name: 'Powder Pinstripe Jersey', cents: 5500, photo: 'powder-pinstripe-jersey.png', sizes: 'run' },
+    { id: 'white-pant', name: 'White Pant', cents: 4500, photo: 'white-pant.jpg', sizes: 'run' },
+    { id: 'navy-pin-pant', name: 'Navy Pinstripe Pant', cents: 4500, photo: 'navy-pinstripe-pant.png', sizes: 'run' },
+    { id: 'powder-pin-pant', name: 'Powder Pinstripe Pant', cents: 4500, photo: 'powder-pinstripe-pant.png', sizes: 'run' },
+    { id: 'socks', name: 'Game Socks', cents: 1200, photo: 'sock.png', sizes: 'socks' },
+    { id: 'hat', name: 'Game Hat', cents: 3000, photo: 'hat.png', sizes: 'hats' }
+  ];
+  var fanGear = [
+    { id: 'df-navy', name: 'Dry Fit, Navy', cents: 2500, photo: 'dryfit-navy.png', sizes: 'run' },
+    { id: 'df-powder', name: 'Dry Fit, Powder', cents: 2500, photo: 'dryfit-powder.png', sizes: 'run' },
+    { id: 'backpack', name: 'Player Backpack', cents: 6000, photo: null, sizes: 'one' },
+    { id: 'duffel', name: 'Travel Duffel', cents: 5000, photo: null, sizes: 'one' }
+  ];
+  var AFFILIATE = 'Sample Tampa';
+  /* owner: 'org' for the lead organization's packages, 'affiliate' for one it made itself.
+     chosenBy: the affiliates using it. */
+  var packages = [
+    { id: 'p1', owner: 'org', name: 'Tier 1', pieces: ['white-jersey', 'white-pant', 'socks', 'hat'], chosenBy: ['Sample Orlando'] },
+    { id: 'p2', owner: 'org', name: 'Tier 2', pieces: ['white-jersey', 'navy-jersey', 'white-pant', 'navy-pin-pant', 'socks', 'hat'], chosenBy: [AFFILIATE, 'Sample Miami'] }
+  ];
+  /* The season's Jersey step. A team's package is its own pick, else its division's,
+     else the season's. An empty pick means "follow the one above". */
+  var divisions = [
+    { id: 'd1', name: 'Youth', teams: [{ id: 't1', name: '10U Sample' }, { id: 't2', name: '12U Sample' }] },
+    { id: 'd2', name: 'Middle School', teams: [{ id: 't3', name: '14U Sample Navy' }, { id: 't4', name: '14U Sample Red' }] },
+    { id: 'd3', name: 'High School', teams: [{ id: 't5', name: '16U Sample' }, { id: 't6', name: '18U Sample' }] }
+  ];
+  var season = { all: 'p2', split: false, picks: {}, required: true };
+  var allowOwn = false;
+  var viewer = 'org';
+  var tab = 'packages';
+  var builder = null;   /* { owner, id, name, pieces, error } while a package is being made */
+  var confirming = null; /* the package whose Delete was pressed */
+  var nextId = 3;
+  var editingItem = null; /* the item whose Edit was pressed */
+  var family = { team: 't3', sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: 'register', editing: false, ordered: false };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(value) {
+    return String(value).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function money(cents) {
+    return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function sizeText(key) {
+    var run = SIZES[key];
+    return run.length ? run[0] + ' to ' + run[run.length - 1] : 'One size';
+  }
+  function itemById(id) { return items.find(function (item) { return item.id === id; }); }
+  function packageById(id) { return packages.find(function (pack) { return pack.id === id; }); }
+  function costOf(pieces) { return pieces.reduce(function (sum, id) { return sum + itemById(id).cents; }, 0); }
+  function count(n) { return n + (n === 1 ? ' piece' : ' pieces'); }
+  function photo(item, blank) {
+    return item.photo
+      ? '<img src="img/gear/' + item.photo + '" alt="" loading="lazy">'
+      : '<span class="' + blank + '" aria-hidden="true">' + (blank === 'piece-tile__blank' ? 'No photo' : '') + '</span>';
+  }
+  function tileInside(item) {
+    return photo(item, 'piece-tile__blank') +
+      '<strong>' + esc(item.name) + '</strong>' +
+      '<span class="piece-tile__price">' + money(item.cents) + '</span>' +
+      '<span class="piece-tile__sizes">' + sizeText(item.sizes) + '</span>';
+  }
+  function tiles(list, canEdit) {
+    return list.map(function (item) {
+      return '<li><div class="piece-tile">' + tileInside(item) +
+        (canEdit ? '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-item-edit="' + item.id + '">Edit</button>' : '') + '</div></li>';
+    }).join('');
+  }
+  /* The packages this affiliate can put on a season: the ones it chose. */
+  function usable() { return packages.filter(function (pack) { return pack.chosenBy.indexOf(AFFILIATE) >= 0; }); }
+  function usableId(id) { return usable().some(function (pack) { return pack.id === id; }) ? id : ''; }
+  /* A season drop-down: every package this affiliate can use, whether or not it has been
+     to Jersey Management first, then Customize when the lead organization allows it. */
+  function options(picked, followText) {
+    function group(label, list) {
+      return list.length ? '<optgroup label="' + esc(label) + '">' + list.map(function (pack) {
+        return '<option value="' + pack.id + '"' + (pack.id === picked ? ' selected' : '') + '>' + esc(pack.name) + ', ' + money(costOf(pack.pieces)) + '</option>';
+      }).join('') + '</optgroup>' : '';
+    }
+    return '<option value="">' + esc(followText || 'Pick a package') + '</option>' +
+      group('Sample Club packages', packages.filter(function (pack) { return pack.owner === 'org'; })) +
+      group('Packages you made', packages.filter(function (pack) { return pack.owner === 'affiliate'; })) +
+      (allowOwn ? '<option value="new">Customize: create your own package</option>' : '');
+  }
+  /* Picking a lead organization package in a season also chooses it in Jersey Management. */
+  function choose(id) {
+    var pack = packageById(id);
+    if (pack && pack.chosenBy.indexOf(AFFILIATE) < 0) pack.chosenBy.push(AFFILIATE);
+  }
+  function packName(id) { var pack = packageById(id); return pack ? pack.name : 'no package'; }
+  function costCell(id, own) { /* the price that applies to a row */
+    var pack = packageById(id);
+    return (pack ? money(costOf(pack.pieces)) + ' <span class="muted-cost">' + count(pack.pieces.length) + '</span>' : 'None') +
+      (own ? ' <span class="package-table__own">Its own package</span>' : '');
+  }
+  /* The package a team's families get: its own pick, else its division's, else the season's. */
+  function teamPackage(teamId) {
+    var division = divisions.find(function (d) { return d.teams.some(function (t) { return t.id === teamId; }); });
+    return usableId(season.picks[teamId]) || usableId(season.picks[division.id]) || usableId(season.all);
+  }
+  var SEASON_FEE_CENTS = 230000; /* a sample season fee, for the summary only */
+  function newFamily(team) {
+    family = { team: team, sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: family.stage, editing: false, ordered: false };
+  }
+  function sized(pack) { return pack.pieces.filter(function (id) { return SIZES[itemById(id).sizes].length; }); }
+  /* Prototype only: jumping straight to the dashboard fills in a finished registration. */
+  function finishFamily() {
+    var pack = packageById(teamPackage(family.team));
+    if (!pack || family.done) return;
+    if (season.required) family.wants = true;
+    else if (!Object.keys(family.sizes).length) family.wants = true;
+    sized(pack).forEach(function (id) { if (!family.sizes[id]) family.sizes[id] = SIZES[itemById(id).sizes][1]; });
+    family.done = true;
+  }
+  function sizeRows(pack, values, withPrice) {
+    return pack.pieces.map(function (id) {
+      var item = itemById(id);
+      var run = SIZES[item.sizes];
+      return '<li>' + photo(item, 'package-card__blank') + '<strong>' + esc(item.name) + (withPrice ? '<small>' + money(item.cents) + '</small>' : '') + '</strong>' +
+        (run.length ? '<select class="ui-select" aria-label="' + esc(item.name) + ' size" data-size="' + id + '"><option value="">Pick a size</option>' +
+          run.map(function (size) { return '<option' + (values[id] === size ? ' selected' : '') + '>' + size + '</option>'; }).join('') + '</select>' : '<span class="size-list__size"><small>Size</small>One size</span>') + '</li>';
+    }).join('');
+  }
+  function drawConfirm(pack, values) {
+    var all = sized(pack).every(function (id) { return values[id]; });
+    $('family-confirm').disabled = !all;
+    if (!all) family.confirmed = false;
+    $('family-confirm').checked = family.confirmed;
+    $('family-confirm-label').textContent = all ? 'These sizes are correct' : 'These sizes are correct (pick a size for each piece first)';
+  }
+  function drawFamily() {
+    var teams = divisions.reduce(function (all, d) { return all.concat(d.teams); }, []);
+    $('family-team').innerHTML = teams.map(function (t) {
+      return '<option value="' + t.id + '"' + (t.id === family.team ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+    }).join('');
+    document.querySelectorAll('[data-stage]').forEach(function (button) {
+      var on = button.dataset.stage === family.stage;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    var pack = packageById(teamPackage(family.team));
+    var teamName = teams.find(function (t) { return t.id === family.team; }).name;
+    var onDash = family.stage === 'dashboard';
+    var wants = pack && (season.required || family.wants);
+    var cents = pack ? costOf(pack.pieces) : 0;
+    var showForm = wants && (onDash ? family.editing : !family.done);
+
+    $('family-ordered-wrap').hidden = !onDash;
+    $('family-ordered').checked = family.ordered;
+    $('family-heading').textContent = onDash ? 'Spring 2027, ' + teamName : family.done && wants ? 'Your Jersey Sizes' : 'Jersey Package';
+    $('family-badge').hidden = !onDash;
+    $('family-badge').textContent = 'Registered';
+    $('family-none').innerHTML = pack ? '' : empty('No jersey package', 'This season has no jersey package yet.');
+    $('family-wants-wrap').hidden = !pack || season.required || onDash || family.done;
+    $('family-form').hidden = !showForm;
+    $('family-summary').hidden = !pack || showForm || (!onDash && !family.done && !season.required && !family.wants && false);
+    if (!pack) { $('family-line').textContent = teamName; $('family-summary').hidden = true; return; }
+
+    $('family-wants').checked = family.wants;
+    $('family-wants-label').textContent = 'Add the ' + pack.name + ' package to my registration, ' + money(cents);
+    $('family-line').textContent = onDash
+      ? (wants ? pack.name + ' jersey package' : 'No jersey package on this registration.')
+      : teamName + ' wears the ' + pack.name + ' package. ' + (season.required ? 'Every player gets it.' : 'It is optional.');
+
+    if (showForm) {
+      var values = family.editing ? family.draft : family.sizes;
+      $('family-pieces').innerHTML = sizeRows(pack, values, !onDash);
+      $('family-cost').hidden = onDash;
+      $('family-total-label').textContent = pack.name + ' jersey package';
+      $('family-total').textContent = money(cents);
+      drawConfirm(pack, values);
+      $('family-hint').textContent = onDash ? '' : 'Paid today, with your first payment. You can change sizes later from your registration, until the jerseys are ordered.';
+      $('family-hint').hidden = onDash;
+      $('family-submit').textContent = onDash ? 'Save Sizes' : 'Continue';
+      $('family-cancel').hidden = !onDash;
+    }
+
+    /* The summary: a price summary while registering, the sizes on file on the dashboard. */
+    var lines = $('family-lines');
+    lines.classList.toggle('order-lines--total', !onDash);
+    lines.hidden = onDash;
+    /* The sizes they chose, as the same cards: on the dashboard, and as the confirmation
+       right after they press Continue while registering. */
+    var showSizes = wants && (onDash || family.done);
+    $('family-sizes').hidden = !showSizes;
+    $('family-sizes').innerHTML = showSizes ? pack.pieces.map(function (id) {
+      var item = itemById(id);
+      return '<li>' + photo(item, 'package-card__blank') + '<strong>' + esc(item.name) + '</strong><span class="size-list__size"><small>Size</small>' +
+        (SIZES[item.sizes].length ? esc(family.sizes[id] || 'No size') : 'One size') + '</span></li>';
+    }).join('') : '';
+    if (onDash) {
+      lines.innerHTML = '';
+      $('family-after').textContent = !wants ? '' : family.ordered
+        ? 'Your jerseys were ordered, so sizes can no longer be changed here. Contact ' + AFFILIATE + ' with a problem.'
+        : 'You can change sizes until ' + AFFILIATE + ' orders the jerseys.';
+      $('family-actions').innerHTML = wants && !family.ordered
+        ? '<button class="ui-button ui-button--primary ui-button--sm" type="button" id="family-change">Change Jersey Sizes</button>' : '';
+      $('family-badge').textContent = wants && family.ordered ? 'Jerseys ordered' : 'Registered';
+    } else {
+      lines.innerHTML = '<div><dt>Season fee</dt><dd>' + money(SEASON_FEE_CENTS) + '</dd></div>' +
+        (wants ? '<div><dt>' + esc(pack.name) + ' jersey package, ' + count(pack.pieces.length) + '</dt><dd>' + money(cents) + '</dd></div>' : '') +
+        '<div><dt>Total</dt><dd>' + money(SEASON_FEE_CENTS + (wants ? cents : 0)) + '</dd></div>';
+      $('family-after').textContent = wants ? 'You can change sizes later from your registration, until the jerseys are ordered.' : '';
+      $('family-actions').innerHTML = family.done ? '<button class="ui-button ui-button--secondary ui-button--sm" type="button" id="family-again">' + (wants ? 'Change Sizes' : 'Back') + '</button>' : '';
+      $('family-summary').hidden = showForm || !(family.done || (!season.required && !family.wants));
+    }
+  }
+  function drawSeason() {
+    season.all = usableId(season.all);
+    $('season-all').innerHTML = options(season.all, '');
+    var all = packageById(season.all);
+    $('season-all-cost').innerHTML = all ? '<strong>' + money(costOf(all.pieces)) + '</strong>' + count(all.pieces.length) : '';
+    document.querySelectorAll('[data-need]').forEach(function (button) {
+      var on = (button.dataset.need === 'yes') === season.required;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('need-note').textContent = season.required
+      ? 'Every player gets the package and pays for it when they register.'
+      : 'Each family chooses whether to add the package when they register.';
+    $('season-split').checked = season.split;
+    $('season-table').hidden = !season.split;
+    $('season-rows').innerHTML = divisions.map(function (division) {
+      var own = usableId(season.picks[division.id]);
+      var inForce = own || season.all;
+      return '<tr class="is-division"><td class="ui-data-table__td">' + esc(division.name) + '</td>' +
+        '<td class="ui-data-table__td"><select class="ui-select" aria-label="Package for ' + esc(division.name) + '" data-pick="' + division.id + '">' +
+        options(own, 'Same as all teams (' + packName(season.all) + ')') + '</select></td>' +
+        '<td class="ui-data-table__td ui-data-table__cell--right">' + costCell(inForce, Boolean(own)) + '</td></tr>' +
+        division.teams.map(function (team) {
+          var teamOwn = usableId(season.picks[team.id]);
+          return '<tr class="is-team"><td class="ui-data-table__td">' + esc(team.name) + '</td>' +
+            '<td class="ui-data-table__td"><select class="ui-select" aria-label="Package for ' + esc(team.name) + '" data-pick="' + team.id + '">' +
+            options(teamOwn, 'Same as ' + division.name + ' (' + packName(inForce) + ')') + '</select></td>' +
+            '<td class="ui-data-table__td ui-data-table__cell--right">' + costCell(teamOwn || inForce, Boolean(teamOwn)) + '</td></tr>';
+        }).join('');
+    }).join('');
+  }
+  function say(text) { $('banner').textContent = text; $('banner').hidden = !text; }
+
+  /* One package card. foot is what this viewer can do with it. */
+  function card(pack, options) {
+    return '<article class="package-card' + (options.chosen ? ' is-chosen' : '') + '">' +
+      '<div class="package-card__top"><div><h3>' + esc(pack.name) + '</h3><p>' + esc(options.line) + '</p></div>' +
+      (options.chosen ? '<span class="ui-badge ui-badge--success">Chosen</span>' : '') + '</div>' +
+      '<ul class="package-card__pieces">' + pack.pieces.map(function (id) {
+        var item = itemById(id);
+        return '<li>' + photo(item, 'package-card__blank') + '<span>' + esc(item.name) + '<small>' + sizeText(item.sizes) + '</small></span><span>' + money(item.cents) + '</span></li>';
+      }).join('') + '</ul>' +
+      '<div class="package-card__cost"><span>Package price</span><strong>' + money(costOf(pack.pieces)) + '</strong></div>' +
+      '<div class="button-row">' + options.foot + '</div></article>';
+  }
+  function editButtons(pack) {
+    if (confirming === pack.id) {
+      return '<span>Delete ' + esc(pack.name) + '?</span>' +
+        '<button class="ui-button ui-button--danger ui-button--sm" type="button" data-delete-yes="' + pack.id + '">Delete</button>' +
+        '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-delete-no>Keep</button>';
+    }
+    return '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-edit="' + pack.id + '">Edit</button>' +
+      '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-delete="' + pack.id + '">Delete</button>';
+  }
+  function chooseButton(pack) {
+    return pack.chosenBy.indexOf(AFFILIATE) >= 0
+      ? '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-choose="' + pack.id + '">Stop Using</button>'
+      : '<button class="ui-button ui-button--primary ui-button--sm" type="button" data-choose="' + pack.id + '">Choose Package</button>';
+  }
+  function empty(heading, text) {
+    return '<div class="ui-empty-state"><h3 class="ui-empty-state__heading">' + heading + '</h3><p class="ui-empty-state__description">' + text + '</p></div>';
+  }
+
+  /* NEW COMPONENT: package-builder
+     Name it, tick the pieces, watch the cost. The same form for the lead organization and
+     for an affiliate making its own. */
+  function builderHtml() {
+    return '<form class="package-builder" id="builder-form" novalidate>' +
+      '<div class="card-heading"><div><h3>' + (builder.id ? 'Edit Package' : builder.owner === 'org' ? 'Create Package' : 'Create Your Own Package') + '</h3>' +
+      (builder.target ? '<p>For ' + esc(builder.who) + '. It is also saved to Jersey Management.</p>' : '') + '</div></div>' +
+      '<label class="ui-field"><span class="ui-field__label">Package name</span><input class="ui-input" id="builder-name" type="text" autocomplete="off" placeholder="Tier 1" value="' + esc(builder.name) + '"></label>' +
+      '<fieldset class="ui-fieldset"><legend class="ui-fieldset__legend">Pieces in this package</legend><ul class="piece-grid">' +
+      items.map(function (item) {
+        return '<li><label class="piece-tile"><input type="checkbox" data-piece="' + item.id + '"' + (builder.pieces.indexOf(item.id) >= 0 ? ' checked' : '') + '>' + tileInside(item) + '</label></li>';
+      }).join('') + '</ul></fieldset>' +
+      '<div class="package-builder__foot"><p class="package-builder__total" aria-live="polite" id="builder-total"></p>' +
+      '<p class="ui-field__error" id="builder-error" role="alert" hidden></p>' +
+      '<div class="button-row"><button class="ui-button ui-button--primary" type="submit">Save Package</button>' +
+      '<button class="ui-button ui-button--tertiary" type="button" data-builder-cancel>Cancel</button></div></div></form>';
+  }
+  function drawTotal() {
+    $('builder-total').innerHTML = '<strong>' + money(costOf(builder.pieces)) + '</strong>' + count(builder.pieces.length);
+  }
+
+  function render() {
+    document.querySelectorAll('[data-viewer]').forEach(function (button) {
+      var on = button.dataset.viewer === viewer;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('eyebrow').textContent = viewer === 'org' ? 'Sample Club' : viewer === 'season' ? AFFILIATE + ', season setup' : AFFILIATE;
+    $('page-title').textContent = viewer === 'season' ? 'Spring 2027' : 'Jersey Management';
+    $('view-season').hidden = viewer !== 'season';
+    $('view-family').hidden = viewer !== 'family';
+    if (viewer === 'family') {
+      $('eyebrow').textContent = family.stage === 'dashboard' ? 'My Players' : AFFILIATE + ', Spring 2027';
+      $('page-title').textContent = family.stage === 'dashboard' ? 'Sam Sample' : 'Register Your Player';
+    }
+    drawSeason();
+    drawFamily();
+    $('view-org').hidden = viewer !== 'org';
+    $('view-affiliate').hidden = viewer !== 'affiliate';
+    document.querySelectorAll('[data-tab]').forEach(function (button) {
+      var on = button.dataset.tab === tab;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-selected', String(on));
+      $('tab-' + button.dataset.tab).hidden = !on;
+    });
+    document.querySelectorAll('[data-allow]').forEach(function (button) {
+      var on = (button.dataset.allow === 'yes') === allowOwn;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('allow-note').textContent = allowOwn
+      ? 'Every affiliate can build a package from your item list, or choose one of yours.'
+      : 'Affiliates can only choose from your packages.';
+
+    var org = packages.filter(function (pack) { return pack.owner === 'org'; });
+    var own = packages.filter(function (pack) { return pack.owner === 'affiliate'; });
+
+    $('item-grid').innerHTML = tiles(items, true);
+    $('fan-grid').innerHTML = tiles(fanGear);
+    $('org-packages').innerHTML = org.length ? org.map(function (pack) {
+      var by = pack.chosenBy.length ? 'Chosen by ' + pack.chosenBy.join(', ') : 'No affiliate has chosen it yet';
+      return card(pack, { line: by, foot: editButtons(pack) });
+    }).join('') : empty('No packages yet', 'Create one from your item list.');
+    $('made-by-affiliates').hidden = !allowOwn && !own.length;
+    $('org-sees-own').innerHTML = own.length ? own.map(function (pack) {
+      return card(pack, { line: 'Made by ' + AFFILIATE, foot: '' });
+    }).join('') : empty('None yet', 'A package an affiliate makes shows here.');
+
+    $('affiliate-packages').innerHTML = org.length ? org.map(function (pack) {
+      return card(pack, { chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0, line: count(pack.pieces.length), foot: chooseButton(pack) });
+    }).join('') : empty('No packages yet', 'Your lead organization has not made a package.');
+    $('affiliate-build').hidden = !allowOwn;
+    $('affiliate-own-card').hidden = !own.length;
+    $('affiliate-own-note').textContent = allowOwn ? 'Built from your lead organization\'s item list.' : 'Your lead organization has turned off making and changing your own packages.';
+    $('affiliate-own').innerHTML = own.map(function (pack) {
+      return card(pack, {
+        chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0,
+        line: count(pack.pieces.length),
+        foot: confirming === pack.id ? editButtons(pack) : chooseButton(pack) + (allowOwn ? editButtons(pack) : '')
+      });
+    }).join('');
+
+    document.querySelectorAll('[data-builder]').forEach(function (slot) {
+      slot.innerHTML = builder && (builder.target ? 'season' : builder.owner) === slot.dataset.builder ? builderHtml() : '';
+    });
+    if (builder) drawTotal();
+  }
+
+  function openBuilder(owner, pack) {
+    builder = pack
+      ? { owner: owner, id: pack.id, name: pack.name, pieces: pack.pieces.slice() }
+      : { owner: owner, id: null, name: '', pieces: [] };
+    confirming = null;
+    say('');
+    render();
+    $('builder-form').scrollIntoView({ block: 'start' });
+    $('builder-name').focus({ preventScroll: true });
+  }
+
+  document.addEventListener('click', function (event) {
+    var b = event.target.closest('button');
+    if (!b) return;
+    var d = b.dataset;
+    if (d.viewer) { viewer = d.viewer; builder = null; confirming = null; say(''); render(); }
+    else if (d.tab) { tab = d.tab; builder = null; confirming = null; say(''); render(); }
+    else if (d.allow) { allowOwn = d.allow === 'yes'; say(''); render(); }
+    else if (d.need) { season.required = d.need === 'yes'; newFamily(family.team); render(); say(season.required ? 'Saved. The jersey package is required.' : 'Saved. The jersey package is optional.'); }
+    else if (d.stage) { family.stage = d.stage; family.editing = false; if (d.stage === 'dashboard') finishFamily(); say(''); render(); }
+    else if (b.id === 'family-change') { family.editing = true; family.confirmed = false; family.draft = Object.assign({}, family.sizes); say(''); render(); document.querySelector('#family-pieces select').focus(); }
+    else if (b.id === 'family-cancel') { family.editing = false; say(''); render(); }
+    else if (d.build) openBuilder(d.build, null);
+    else if (d.edit) { var pack = packageById(d.edit); openBuilder(pack.owner, pack); }
+    else if (d.builderCancel !== undefined) { builder = null; render(); }
+    else if (d.delete) { confirming = d.delete; render(); }
+    else if (d.deleteNo !== undefined) { confirming = null; render(); }
+    else if (d.deleteYes) {
+      say(packageById(d.deleteYes).name + ' deleted.');
+      packages = packages.filter(function (pack) { return pack.id !== d.deleteYes; });
+      confirming = null;
+      render();
+    }
+    else if (d.choose) {
+      var chosen = packageById(d.choose);
+      var at = chosen.chosenBy.indexOf(AFFILIATE);
+      if (at >= 0) chosen.chosenBy.splice(at, 1); else chosen.chosenBy.push(AFFILIATE);
+      say(at >= 0 ? 'You stopped using ' + chosen.name + '.' : chosen.name + ' chosen.');
+      render();
+    }
+    else if (b.id === 'item-open' || d.itemEdit) {
+      editingItem = d.itemEdit || null;
+      var editing = editingItem && itemById(editingItem);
+      $('item-form').reset();
+      $('item-error').hidden = true;
+      if (editing) {
+        $('item-name').value = editing.name;
+        $('item-price').value = (editing.cents / 100).toFixed(2);
+        $('item-sizes').value = editing.sizes;
+      }
+      $('item-submit').textContent = editing ? 'Save Item' : 'Add Item';
+      $('item-form').hidden = false;
+      $('item-form').scrollIntoView({ block: 'start' });
+      $('item-name').focus({ preventScroll: true });
+    }
+    else if (b.id === 'item-cancel') { $('item-form').hidden = true; $('item-form').reset(); $('item-error').hidden = true; editingItem = null; }
+    else if (b.id === 'family-again') { family.done = false; family.confirmed = false; say(''); render(); }
+  });
+
+  document.addEventListener('change', function (event) {
+    var target = event.target;
+    if (target.id === 'family-team') { newFamily(target.value); if (family.stage === 'dashboard') finishFamily(); say(''); render(); return; }
+    if (target.id === 'family-ordered') { family.ordered = target.checked; family.editing = false; say(''); render(); return; }
+    if (target.id === 'family-wants') { family.wants = target.checked; family.confirmed = false; say(''); render(); return; }
+    if (target.id === 'family-confirm') { family.confirmed = target.checked; $('family-error').hidden = true; return; }
+    if (target.dataset && target.dataset.size) {
+      /* A changed size always has to be confirmed again. */
+      (family.editing ? family.draft : family.sizes)[target.dataset.size] = target.value;
+      family.confirmed = false;
+      drawConfirm(packageById(teamPackage(family.team)), family.editing ? family.draft : family.sizes);
+      $('family-error').hidden = true;
+      return;
+    }
+    if (target.value === 'new' && (target.id === 'season-all' || (target.dataset && target.dataset.pick))) {
+      /* Customize: build a package right here, then it is picked for this spot. */
+      var spot = target.id === 'season-all' ? 'all' : target.dataset.pick;
+      var spotName = spot === 'all' ? 'all teams' : target.getAttribute('aria-label').replace('Package for ', '');
+      openBuilder('affiliate', null);
+      builder.target = spot;
+      builder.who = spotName;
+      render();
+      $('builder-form').scrollIntoView({ block: 'start' });
+      $('builder-name').focus({ preventScroll: true });
+      return;
+    }
+    if (target.id === 'season-all') { season.all = target.value; choose(season.all); drawSeason(); say(season.all ? 'Saved. Every team gets ' + packName(season.all) + ' unless it has its own.' : 'No package picked for all teams.'); return; }
+    if (target.id === 'season-split') { season.split = target.checked; if (!season.split) season.picks = {}; drawSeason(); say(season.split ? '' : 'Saved. Every team gets ' + packName(season.all) + '.'); return; }
+    if (target.dataset && target.dataset.pick) {
+      var who = target.getAttribute('aria-label').replace('Package for ', '');
+      season.picks[target.dataset.pick] = target.value;
+      choose(target.value);
+      drawSeason();
+      say(target.value ? 'Saved. ' + who + ' gets ' + packName(target.value) + '.' : 'Saved. ' + who + ' follows the package above it.');
+      document.querySelector('[data-pick="' + target.dataset.pick + '"]').focus();
+      return;
+    }
+    var id = event.target.dataset && event.target.dataset.piece;
+    if (!id) return;
+    /* Kept in the item list's order, so two packages read the same way. */
+    var on = builder.pieces.concat(event.target.checked ? [id] : []);
+    builder.pieces = items.map(function (item) { return item.id; }).filter(function (piece) {
+      return on.indexOf(piece) >= 0 && (piece !== id || event.target.checked);
+    });
+    $('builder-error').hidden = true;
+    drawTotal();
+  });
+  document.addEventListener('input', function (event) {
+    if (event.target.id === 'builder-name') { builder.name = event.target.value; $('builder-error').hidden = true; }
+  });
+
+  document.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (event.target.id === 'builder-form') {
+      var name = builder.name.trim();
+      var taken = packages.some(function (pack) { return pack.id !== builder.id && pack.name.toLowerCase() === name.toLowerCase(); });
+      var problem = !name ? 'Name this package.' : taken ? 'Another package has that name.' : !builder.pieces.length ? 'Pick at least one piece.' : '';
+      if (problem) {
+        $('builder-error').textContent = problem;
+        $('builder-error').hidden = false;
+        if (!name || taken) $('builder-name').focus();
+        return;
+      }
+      if (builder.id) {
+        var pack = packageById(builder.id);
+        pack.name = name;
+        pack.pieces = builder.pieces;
+      } else {
+        var made = { id: 'p' + nextId++, owner: builder.owner, name: name, pieces: builder.pieces, chosenBy: builder.owner === 'affiliate' ? [AFFILIATE] : [] };
+        packages.push(made);
+        if (builder.target === 'all') season.all = made.id;
+        else if (builder.target) season.picks[builder.target] = made.id;
+      }
+      var madeFor = builder.target ? builder.who : '';
+      builder = null;
+      render();
+      say(madeFor ? name + ' saved. It is the package for ' + madeFor + ', and it is in Jersey Management.' : name + ' saved.');
+      $('banner').scrollIntoView({ block: 'center' });
+    }
+    if (event.target.id === 'item-form') {
+      var itemName = $('item-name').value.trim();
+      var price = $('item-price').value.trim().replace(/^\$/, '');
+      var wrong = !itemName ? 'Name this item.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
+      $('item-error').textContent = wrong;
+      $('item-error').hidden = !wrong;
+      if (wrong) return;
+      var cents = Math.round(Number(price) * 100);
+      var was = editingItem && itemById(editingItem);
+      if (was) { was.name = itemName; was.cents = cents; was.sizes = $('item-sizes').value; }
+      else items.push({ id: 'i' + nextId++, name: itemName, cents: cents, photo: null, sizes: $('item-sizes').value });
+      editingItem = null;
+      $('item-form').reset();
+      $('item-form').hidden = true;
+      render();
+      say(was ? itemName + ' saved. Every package with it now uses ' + money(cents) + '.' : itemName + ' added to your item list.');
+      $('banner').scrollIntoView({ block: 'center' });
+    }
+    if (event.target.id === 'family-form') {
+      var pack = packageById(teamPackage(family.team));
+      var values = family.editing ? family.draft : family.sizes;
+      var missing = sized(pack).filter(function (id) { return !values[id]; });
+      var problem = missing.length
+        ? 'Pick a size for ' + missing.map(function (id) { return itemById(id).name; }).join(', ') + '.'
+        : !family.confirmed ? 'Tick "These sizes are correct" to continue.' : '';
+      $('family-error').textContent = problem;
+      $('family-error').hidden = !problem;
+      if (problem) {
+        (missing.length ? document.querySelector('[data-size="' + missing[0] + '"]') : $('family-confirm')).focus();
+        return;
+      }
+      if (family.editing) { family.sizes = family.draft; family.editing = false; }
+      family.done = true;
+      render();
+      say(family.stage === 'dashboard' ? 'Sizes saved. ' + AFFILIATE + ' has been told.' : 'Sizes saved.');
+      $('banner').scrollIntoView({ block: 'center' });
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
