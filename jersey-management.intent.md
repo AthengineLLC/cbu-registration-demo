@@ -1,5 +1,25 @@
 # Screen: Jersey Management (the lead organization and an affiliate)
 
+## Read this first: where it stands (2026-12-17)
+
+This file is in the order Addison said things, so later sections replace earlier ones.
+The current model, all of it in the mockup:
+
+- **Lead organization tabs:** Item List, Packages, Extra Gear, Who Handles Jerseys.
+- **Who handles jerseys** is a lead organization setting with special cases per affiliate.
+  Three ways: lead organization handles, affiliate handles, full jersey autonomy. Who is
+  paid, who sets prices and who sets shipping follow from it. See "His clarified model".
+- **Ship or hand out** is always the affiliate's pick on the season. Families enter an
+  address when the season ships.
+- **Extra gear** is store style: one item, several colors, a picture per color.
+- **Family:** sizes on cards, "These sizes are correct", Change Jersey Sizes later until
+  the jerseys are ordered.
+- **Money that does not change with the setting:** jerseys, extra gear, the app fee and
+  the down payment are in the first payment, never offline; no jersey refund once the
+  jerseys are ordered.
+- **Nothing is built in the app.** Ben rules first: decision issue 747 on the app's
+  repository holds the questions and recommended answers.
+
 ## Addison's words, 2026-12-17
 
 "The league org should have jerseys where they put each individual piece in."
@@ -24,11 +44,12 @@ able to choose a tiered package if they wished."
   director for their own affiliate. Mostly on a computer or an iPad.
 - What they are doing: the lead organization lists its pieces and builds named packages.
   An affiliate chooses one or more of them, or builds its own when that is allowed.
-- What they see: the lead organization has Item List, Packages and Fan Gear. An affiliate
+- What they see: the lead organization has Item List, Packages and Fan Gear (now Extra
+  Gear, plus Who Handles Jerseys). An affiliate
   has the packages with every piece, size range, price and the package cost.
 - What happens after: season setup's Jersey step offers the packages the affiliate chose.
-- Out of scope: what families see at registration, fan gear, uniform orders, paying the
-  vendor, and editing or removing an item in the Item List (the app's library has both).
+- Out of scope at first (families and extra gear were added later, see below): what
+  families see at registration, fan gear, uniform orders, paying the vendor, and editing or removing an item in the Item List (the app's library has both).
 
 "Can an affiliate make a package, or better yet the option to make multiple packages,
 and then on the season registration form can we add a package to all teams, and then also
@@ -52,6 +73,9 @@ the registration player side of the wizard as well."
 - The package price, paid with the first payment, and its own line in the price summary.
 
 ## Money (his ruling, 2026-12-17; the build is Ben's call)
+
+The first two points were his first answer. They now hold only when the lead
+organization handles jerseys. See "His clarified model" further down.
 
 - Only the lead organization sets item prices. A package's price is the total of its
   items. An affiliate cannot change either, on its own packages too.
