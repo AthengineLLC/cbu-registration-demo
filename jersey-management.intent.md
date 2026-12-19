@@ -415,3 +415,60 @@ picks from the lead organization's packages and cannot make its own.
   organization sets prices, and an affiliate types its own package price only when it has
   full jersey autonomy.
 
+## Jersey Item Library and categories (Addison, 2026-12-18)
+
+He was in the live app's Apparel Management looking for a way to make named packages
+(not built yet), and named the piece library instead.
+
+"Maybe we call the area we throw all the jersey pieces into the jersey item library. In
+the library we can do what we already have. We put all the jersey items into it. I think
+we can add more capabilities to it. Like categories. So we can search better. Categories
+of a piece should be Hats, Jerseys/Shirts (Tops), Pants/Shorts (Bottoms), Accessories.
+Accessories would be things like socks and belts and anything else for package."
+
+In the mockup's lead organization view:
+
+- The Item List tab is now **Jersey Item Library**. In the live app this is the tab
+  called Jersey Package Library.
+- Every item has one **category**: Hats, Jerseys/Shirts (Tops), Pants/Shorts (Bottoms) or
+  Accessories. It is a required pick on Add Item and Edit, and it shows on the item's tile.
+- The library has a **search box** and one **chip per category** with its count, All
+  first, and a "Showing 4 of 10 items" line.
+- The **package builder** lists the pieces under their category headings.
+- An affiliate with full jersey autonomy picks a category for its own items the same way.
+- **An organization can add its own categories** (his follow-up, same day): "Is there a way
+  an org can make their own categories? Maybe these are pre set categories but maybe an org
+  wants to make more due to having a lot more pieces." Manage Categories opens a list: the
+  four presets, marked Preset, then the ones the organization added, each with Remove, and
+  a box to add another. A name already in use is refused. Removing a category that has
+  items asks first, inline, and those items then read "No category".
+
+My assumptions, not his rulings:
+
+- One category per item.
+- Categories are for jersey items only. Extra gear has none.
+- The four presets cannot be renamed or removed. A category an organization added can be
+  removed but not renamed (remove it and add the new name).
+- Categories belong to the lead organization. An affiliate picks from them and does not
+  add its own.
+- The pieces already in a live library have no category until someone picks one. They
+  would show as "No category" and still work in a package.
+- In the app, a category on a piece needs a new stored field, which is Ben's call.
+
+## The order of the pieces in a package (Addison, 2026-12-18)
+
+"I want to be able to rearrange the items in the package from top to bottom because that
+is how they will show on the registration when a parent goes through it. So I want to
+control that."
+
+- The package builder has an **Order Families See** list under the pieces: every ticked
+  piece, numbered top to bottom, with Move Up and Move Down on each row.
+- A newly ticked piece goes to the bottom. The order is saved with the package and kept
+  when it is edited.
+- That order is the order of the pieces on the package card, on the family's size cards at
+  registration, and on their confirmation.
+- This replaces the old behaviour, where a package always followed the item list's order.
+
+My assumption, not his ruling: buttons, not dragging, so it works the same on a phone, an
+iPad and a keyboard. An affiliate that makes its own package orders it the same way.
+

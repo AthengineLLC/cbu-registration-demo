@@ -248,6 +248,37 @@
   .muted-cost { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
   .package-table__own { display: block; color: var(--green); font-weight: 600; font-size: 0.86rem; }
   .package-table__missing { margin: 0; font-weight: 600; }
+  /* category-chips: the library's category chips, wrapping onto more rows on a phone. */
+  .category-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .item-search { flex: 1 1 260px; min-width: 0; max-width: 28rem; }
+  .item-count { margin: 0; color: var(--muted); }
+  /* package-order: the ticked pieces in the order a family sees them, with Move Up and
+     Move Down on each row. */
+  .package-order { display: grid; gap: 10px; }
+  .package-order h4, .package-order p { margin: 0; }
+  .package-order p { color: var(--muted); }
+  .package-order ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-strong); }
+  .package-order li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .package-order li:first-child { border-top: 0; }
+  .package-order li > img, .package-order li > .package-card__blank { width: 44px; height: 44px; object-fit: contain; flex: none; }
+  .package-order__at { flex: none; width: 1.6rem; font-family: var(--font-display); font-size: 1.2rem; text-align: center; }
+  .package-order__name { flex: 1 1 160px; min-width: 0; display: grid; }
+  .package-order__name small { color: var(--muted); }
+  /* category-manager: the organization's categories, preset ones first, with Add. */
+  .category-manager { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .category-manager h3, .category-manager p { margin: 0; }
+  .category-manager ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .category-manager li { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+  .category-manager li:first-child { border-top: 0; }
+  .category-manager li > span { min-width: 0; }
+  .category-manager small { color: var(--muted); }
+  .category-manager__add { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+  .category-manager__add > .ui-field { flex: 1 1 220px; min-width: 0; max-width: 24rem; }
+  /* piece-tile__cat: the category named on a tile, above the piece's name. */
+  .piece-tile__cat { color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  /* piece-group: a category heading over its pieces in the package builder. */
+  .piece-group { margin: 12px 0 6px; font-size: 0.95rem; }
+  .piece-group:first-of-type { margin-top: 0; }
   /* always-offered: what families are offered without the affiliate choosing it. */
   .always-offered { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md, 12px); background: var(--surface); }
   .always-offered h3 { margin: 0; }
@@ -300,7 +331,7 @@
   <!-- ===== THE LEAD ORGANIZATION ===== -->
   <div class="grid" id="view-org">
     <div class="ui-tab-row" role="tablist" aria-label="Jersey Management pages">
-      <button class="ui-tab-chip" type="button" role="tab" data-tab="items">Item List</button>
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="items">Jersey Item Library</button>
       <button class="ui-tab-chip is-active" type="button" role="tab" data-tab="packages">Packages</button>
       <button class="ui-tab-chip" type="button" role="tab" data-tab="fan">Extra Gear</button>
       <button class="ui-tab-chip" type="button" role="tab" data-tab="who">Who Handles And Receives Jersey Money</button>
@@ -310,12 +341,13 @@
       <!-- NEW COMPONENT: card-heading
            A title, one quiet line and an optional button at the top of a list card. -->
       <div class="card-heading">
-        <div><h2>Item List</h2><p>Every jersey piece you offer, at the price you set. Packages are built from these.</p></div>
+        <div><h2>Jersey Item Library</h2><p>Every jersey piece you offer, at the price you set. Packages are built from these.</p></div>
         <button class="ui-button ui-button--primary ui-button--sm" type="button" id="item-open">+ Add Item</button>
       </div>
       <form class="package-builder" id="item-form" hidden novalidate>
         <div class="package-builder__fields">
           <label class="ui-field"><span class="ui-field__label">Item name</span><input class="ui-input" id="item-name" type="text" autocomplete="off"></label>
+          <label class="ui-field"><span class="ui-field__label">Category</span><select class="ui-select" id="item-cat"></select></label>
           <label class="ui-field"><span class="ui-field__label">Price</span><input class="ui-input" id="item-price" type="text" inputmode="decimal" placeholder="55.00"></label>
           <label class="ui-field"><span class="ui-field__label">Sizes</span>
             <select class="ui-select" id="item-sizes">
@@ -334,7 +366,22 @@
       <!-- NEW COMPONENT: piece-grid, piece-tile
            One tile per piece: photo, name, price, sizes. The package builder uses the same
            tile as a tick box. Nothing in the cheatsheet has a photo tile. -->
+      <!-- NEW COMPONENT: category-chips
+           A search box and one chip per category, each with its count. Narrows the
+           library to one kind of piece. All is the default. -->
+      <div class="ui-filter-bar" role="search" aria-label="Filter jersey items">
+        <label class="ui-field item-search"><span class="ui-field__label">Search items</span><input class="ui-input" id="item-q" type="search" autocomplete="off"></label>
+      </div>
+      <div class="category-chips reg-signups-filter" role="group" aria-label="Category" id="item-cats"></div>
+      <!-- NEW COMPONENT: category-manager
+           Opened by Manage Categories. Lists the preset categories and the ones this
+           organization added, with a box to add another. A category it added can be
+           removed; removing one with items in it asks first, inline. -->
+      <div class="button-row"><button class="ui-button ui-button--tertiary ui-button--sm" type="button" id="cat-manage" aria-expanded="false">Manage Categories</button></div>
+      <div id="cat-panel"></div>
+      <p class="item-count" id="item-count" role="status"></p>
       <ul class="piece-grid" id="item-grid"></ul>
+      <div id="item-none"></div>
     </section>
 
     <div class="grid" id="tab-packages">
@@ -650,16 +697,30 @@
   };
   /* Prices are in cents. Sample prices, the same ones gear-library.html uses. */
   var items = [
-    { id: 'white-jersey', name: 'White Jersey', cents: 5500, photo: 'white-jersey.png', sizes: 'run' },
-    { id: 'navy-jersey', name: 'Navy Jersey', cents: 5500, photo: 'navy-jersey.png', sizes: 'run' },
-    { id: 'navy-pin-jersey', name: 'Navy Pinstripe Jersey', cents: 5500, photo: 'navy-pinstripe-jersey.png', sizes: 'run' },
-    { id: 'powder-pin-jersey', name: 'Powder Pinstripe Jersey', cents: 5500, photo: 'powder-pinstripe-jersey.png', sizes: 'run' },
-    { id: 'white-pant', name: 'White Pant', cents: 4500, photo: 'white-pant.jpg', sizes: 'run' },
-    { id: 'navy-pin-pant', name: 'Navy Pinstripe Pant', cents: 4500, photo: 'navy-pinstripe-pant.png', sizes: 'run' },
-    { id: 'powder-pin-pant', name: 'Powder Pinstripe Pant', cents: 4500, photo: 'powder-pinstripe-pant.png', sizes: 'run' },
-    { id: 'socks', name: 'Game Socks', cents: 1200, photo: 'sock.png', sizes: 'socks' },
-    { id: 'hat', name: 'Game Hat', cents: 3000, photo: 'hat.png', sizes: 'hats' }
+    { id: 'white-jersey', cat: 'tops', name: 'White Jersey', cents: 5500, photo: 'white-jersey.png', sizes: 'run' },
+    { id: 'navy-jersey', cat: 'tops', name: 'Navy Jersey', cents: 5500, photo: 'navy-jersey.png', sizes: 'run' },
+    { id: 'navy-pin-jersey', cat: 'tops', name: 'Navy Pinstripe Jersey', cents: 5500, photo: 'navy-pinstripe-jersey.png', sizes: 'run' },
+    { id: 'powder-pin-jersey', cat: 'tops', name: 'Powder Pinstripe Jersey', cents: 5500, photo: 'powder-pinstripe-jersey.png', sizes: 'run' },
+    { id: 'white-pant', cat: 'bottoms', name: 'White Pant', cents: 4500, photo: 'white-pant.jpg', sizes: 'run' },
+    { id: 'navy-pin-pant', cat: 'bottoms', name: 'Navy Pinstripe Pant', cents: 4500, photo: 'navy-pinstripe-pant.png', sizes: 'run' },
+    { id: 'powder-pin-pant', cat: 'bottoms', name: 'Powder Pinstripe Pant', cents: 4500, photo: 'powder-pinstripe-pant.png', sizes: 'run' },
+    { id: 'socks', cat: 'accessories', name: 'Game Socks', cents: 1200, photo: 'sock.png', sizes: 'socks' },
+    { id: 'hat', cat: 'hats', name: 'Game Hat', cents: 3000, photo: 'hat.png', sizes: 'hats' },
+    { id: 'belt', cat: 'accessories', name: 'Game Belt', cents: 1500, photo: null, sizes: 'socks' }
   ];
+  /* The categories of a jersey item, in the order they are listed everywhere. The first
+     four are preset for every organization. The lead organization can add its own after
+     them, and remove the ones it added. */
+  var CATEGORIES = [['hats', 'Hats', true], ['tops', 'Jerseys/Shirts (Tops)', true], ['bottoms', 'Pants/Shorts (Bottoms)', true], ['accessories', 'Accessories', true]];
+  var catPanel = { open: false, removing: null, error: '' };
+  function inCat(key) { return orgItems().filter(function (item) { return item.cat === key; }).length; }
+  function catName(key) { var hit = CATEGORIES.find(function (c) { return c[0] === key; }); return hit ? hit[1] : 'No category'; }
+  function catOptions(picked) {
+    return '<option value="">Pick a category</option>' + CATEGORIES.map(function (c) {
+      return '<option value="' + c[0] + '"' + (c[0] === picked ? ' selected' : '') + '>' + esc(c[1]) + '</option>';
+    }).join('');
+  }
+  var itemFilter = { cat: '', q: '' }; /* the library's category chip and search box */
   /* Extra gear, sold store style. An item with colors keeps one picture per color; an
      item with none keeps its own picture. src is a picture added in this prototype. */
   var extraGear = [
@@ -766,6 +827,7 @@
   }
   function tileInside(item) {
     return photo(item, 'piece-tile__blank') +
+      '<span class="piece-tile__cat">' + esc(catName(item.cat)) + '</span>' +
       '<strong>' + esc(item.name) + '</strong>' +
       '<span class="piece-tile__price">' + money(priceOf(item)) + '</span>' +
       '<span class="piece-tile__sizes">' + sizeText(item.sizes) + '</span>';
@@ -997,6 +1059,7 @@
       '<div class="package-builder__fields">' +
       (e.lead ? '' : '<label class="ui-field"><span class="ui-field__label">Item name</span><input class="ui-input" id="affitem-name" type="text" autocomplete="off" value="' + esc(e.name) + '"></label>') +
       '<label class="ui-field"><span class="ui-field__label">Price</span><input class="ui-input" id="affitem-price" type="text" inputmode="decimal" placeholder="55.00" value="' + esc(e.price) + '"></label>' +
+      (e.lead ? '' : '<label class="ui-field"><span class="ui-field__label">Category</span><select class="ui-select" id="affitem-cat">' + catOptions(e.cat || '') + '</select></label>') +
       (e.lead ? '' : '<label class="ui-field"><span class="ui-field__label">Sizes</span><select class="ui-select" id="affitem-sizes">' +
         [['run', 'Jersey and pants, YS to AXXL'], ['socks', 'Socks, S to XL'], ['hats', 'Hats, XS to L/XL']].map(function (o) {
           return '<option value="' + o[0] + '"' + (o[0] === e.sizes ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -1216,17 +1279,36 @@
       '<div class="card-heading"><div><h3>' + (builder.id ? 'Edit Package' : builder.owner === 'org' ? 'Create Package' : 'Create Your Own Package') + '</h3>' +
       (builder.target ? '<p>For ' + esc(builder.who) + '. It is also saved to Jersey Management.</p>' : '') + '</div></div>' +
       '<label class="ui-field"><span class="ui-field__label">Package name</span><input class="ui-input" id="builder-name" type="text" autocomplete="off" placeholder="Tier 1" value="' + esc(builder.name) + '"></label>' +
-      '<fieldset class="ui-fieldset"><legend class="ui-fieldset__legend">Pieces in this package</legend><ul class="piece-grid">' +
-      (builder.owner === 'org' ? orgItems() : affiliateItems()).map(function (item) {
-        return '<li><label class="piece-tile"><input type="checkbox" data-piece="' + item.id + '"' + (builder.pieces.indexOf(item.id) >= 0 ? ' checked' : '') + '>' + tileInside(item) + '</label></li>';
-      }).join('') + '</ul></fieldset>' +
+      '<fieldset class="ui-fieldset"><legend class="ui-fieldset__legend">Pieces in this package</legend>' +
+      CATEGORIES.concat([['none', 'No category']]).map(function (c) {
+        var group = (builder.owner === 'org' ? orgItems() : affiliateItems()).filter(function (item) { return (CATEGORIES.some(function (k) { return k[0] === item.cat; }) ? item.cat : 'none') === c[0]; });
+        return !group.length ? '' : '<h4 class="piece-group">' + esc(c[1]) + '</h4><ul class="piece-grid">' + group.map(function (item) {
+          return '<li><label class="piece-tile"><input type="checkbox" data-piece="' + item.id + '"' + (builder.pieces.indexOf(item.id) >= 0 ? ' checked' : '') + '>' + tileInside(item) + '</label></li>';
+        }).join('') + '</ul>';
+      }).join('') + '</fieldset>' +
+      '<div id="builder-order"></div>' +
       '<div class="package-builder__foot"><p class="package-builder__total" aria-live="polite" id="builder-total"></p>' +
       '<p class="ui-field__error" id="builder-error" role="alert" hidden></p>' +
       '<div class="button-row"><button class="ui-button ui-button--primary" type="submit">Save Package</button>' +
       '<button class="ui-button ui-button--tertiary" type="button" data-builder-cancel>Cancel</button></div></div></form>';
   }
+  /* NEW COMPONENT: package-order
+     The ticked pieces as a numbered list, top to bottom, in the order a family sees them
+     when they register. Move Up and Move Down change the order. */
   function drawTotal() {
     $('builder-total').innerHTML = '<strong>' + money(costOf(builder.pieces)) + '</strong>' + count(builder.pieces.length);
+    var last = builder.pieces.length - 1;
+    $('builder-order').innerHTML = !builder.pieces.length ? '' :
+      '<div class="package-order"><div><h4>Order Families See</h4><p>Top to bottom, this is how the pieces show when a parent registers.</p></div><ol>' +
+      builder.pieces.map(function (id, at) {
+        var item = itemById(id);
+        return '<li><span class="package-order__at">' + (at + 1) + '</span>' + photo(item, 'package-card__blank') +
+          '<span class="package-order__name"><strong>' + esc(item.name) + '</strong><small>' + esc(catName(item.cat)) + '</small></span>' +
+          '<span class="button-row">' +
+          '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-order-up="' + id + '" aria-label="Move ' + esc(item.name) + ' up"' + (at === 0 ? ' disabled' : '') + '>Move Up</button>' +
+          '<button class="ui-button ui-button--secondary ui-button--sm" type="button" data-order-down="' + id + '" aria-label="Move ' + esc(item.name) + ' down"' + (at === last ? ' disabled' : '') + '>Move Down</button>' +
+          '</span></li>';
+      }).join('') + '</ol></div>';
   }
 
   function render() {
@@ -1256,14 +1338,50 @@
     var org = packages.filter(function (pack) { return pack.owner === 'org'; });
     var own = packages.filter(function (pack) { return pack.owner === 'affiliate'; });
 
-    $('item-grid').innerHTML = tiles(orgItems(), true);
+    var lib = orgItems();
+    var q = itemFilter.q.trim().toLowerCase();
+    var shown = lib.filter(function (item) {
+      return (!itemFilter.cat || item.cat === itemFilter.cat) && (!q || item.name.toLowerCase().indexOf(q) >= 0);
+    });
+    var known = CATEGORIES.map(function (c) { return c[0]; });
+    lib.forEach(function (item) { if (known.indexOf(item.cat) < 0) item.cat = 'none'; });
+    var loose = lib.some(function (item) { return item.cat === 'none'; });
+    if (itemFilter.cat && itemFilter.cat !== 'none' && known.indexOf(itemFilter.cat) < 0) itemFilter.cat = '';
+    if (itemFilter.cat === 'none' && !loose) itemFilter.cat = '';
+    $('cat-manage').setAttribute('aria-expanded', String(catPanel.open));
+    $('cat-manage').textContent = catPanel.open ? 'Close Categories' : 'Manage Categories';
+    if (document.activeElement && document.activeElement.id === 'cat-name') catPanel.typed = document.activeElement.value;
+    $('cat-panel').innerHTML = !catPanel.open ? '' : '<form class="category-manager" id="cat-form" novalidate>' +
+      '<div><h3>Categories</h3><p>The first four come with the app. Add your own when you have more kinds of pieces.</p></div><ul>' +
+      CATEGORIES.map(function (c) {
+        var n = inCat(c[0]);
+        var asking = catPanel.removing === c[0];
+        return '<li><span><strong>' + esc(c[1]) + '</strong> <small>' + n + (n === 1 ? ' item' : ' items') + '</small></span>' +
+          (c[2] ? '<small>Preset</small>'
+            : asking ? '<span class="button-row"><span>' + n + (n === 1 ? ' item' : ' items') + ' will read No category.</span>' +
+                '<button class="ui-button ui-button--danger ui-button--sm" type="button" data-cat-remove-go="' + c[0] + '">Remove Category</button>' +
+                '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-cat-remove-cancel="1">Cancel</button></span>'
+              : '<button class="ui-button ui-button--tertiary ui-button--sm" type="button" data-cat-remove="' + c[0] + '">Remove</button>') + '</li>';
+      }).join('') + '</ul>' +
+      '<div class="category-manager__add"><label class="ui-field"><span class="ui-field__label">New category name</span>' +
+      '<input class="ui-input" id="cat-name" type="text" autocomplete="off" maxlength="40" value="' + esc(catPanel.typed || '') + '"></label>' +
+      '<button class="ui-button ui-button--secondary ui-button--sm" type="submit">Add Category</button></div>' +
+      '<p class="ui-field__error" id="cat-error" role="alert"' + (catPanel.error ? '' : ' hidden') + '>' + esc(catPanel.error) + '</p></form>';
+    $('item-cats').innerHTML = [['', 'All']].concat(CATEGORIES).concat(loose ? [['none', 'No category']] : []).map(function (c) {
+      var n = lib.filter(function (item) { return !c[0] || item.cat === c[0]; }).length;
+      var on = itemFilter.cat === c[0];
+      return '<button class="reg-signups-filter-link' + (on ? ' is-active' : '') + '" type="button" aria-pressed="' + on + '" data-item-cat="' + c[0] + '">' + esc(c[1]) + ' (' + n + ')</button>';
+    }).join('');
+    $('item-count').textContent = shown.length === lib.length ? 'Showing all ' + lib.length + ' items' : 'Showing ' + shown.length + ' of ' + lib.length + ' items';
+    $('item-grid').innerHTML = tiles(shown, true);
+    $('item-none').innerHTML = shown.length ? '' : empty('No items match', 'Try another category or clear the search.');
     drawWho();
     drawAffiliateItems();
     drawGear();
     $('org-packages').innerHTML = org.length ? org.map(function (pack) {
       var by = pack.chosenBy.length ? 'Chosen by ' + pack.chosenBy.join(', ') : 'No affiliate has chosen it yet';
       return card(pack, { line: by, foot: editButtons(pack) });
-    }).join('') : empty('No packages yet', 'Create one from your item list.');
+    }).join('') : empty('No packages yet', 'Create one from your jersey item library.');
     $('made-by-affiliates').hidden = !own.length;
     $('org-sees-own').innerHTML = own.length ? own.map(function (pack) {
       return card(pack, { line: 'Made by ' + AFFILIATE, foot: '' });
@@ -1279,7 +1397,7 @@
         ? 'You handle jerseys. Sample Club sets the prices, and jersey and shipping money is paid to ' + AFFILIATE + '.'
         : 'Choose as many as you need. Sample Club sets the prices, and jersey money is paid to Sample Club.';
     $('affiliate-own-card').hidden = !own.length;
-    $('affiliate-own-note').textContent = ownJerseys() ? 'Built from your items.' : mayBuild() ? 'Built from your lead organization\'s item list.' : 'Sample Club handles jerseys now, so these cannot be changed.';
+    $('affiliate-own-note').textContent = ownJerseys() ? 'Built from your items.' : mayBuild() ? 'Built from your lead organization\'s jersey item library.' : 'Sample Club handles jerseys now, so these cannot be changed.';
     $('affiliate-own').innerHTML = own.map(function (pack) {
       return card(pack, {
         chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0,
@@ -1311,6 +1429,32 @@
     var d = b.dataset;
     if (d.viewer) { viewer = d.viewer; builder = null; confirming = null; say(''); render(); }
     else if (d.tab) { tab = d.tab; builder = null; confirming = null; say(''); render(); }
+    else if (d.itemCat !== undefined) { itemFilter.cat = d.itemCat; render(); }
+    else if (d.orderUp || d.orderDown) {
+      var moving = d.orderUp || d.orderDown;
+      var from = builder.pieces.indexOf(moving);
+      var to = from + (d.orderUp ? -1 : 1);
+      if (from < 0 || to < 0 || to >= builder.pieces.length) return;
+      builder.pieces.splice(to, 0, builder.pieces.splice(from, 1)[0]);
+      drawTotal();
+      /* keep the press on the same piece; at an end, fall to its other button */
+      var again = document.querySelector('[data-order-' + (d.orderUp ? 'up' : 'down') + '="' + moving + '"]');
+      if (again.disabled) again = document.querySelector('[data-order-' + (d.orderUp ? 'down' : 'up') + '="' + moving + '"]');
+      again.focus();
+    }
+    else if (b.id === 'cat-manage') { catPanel = { open: !catPanel.open, removing: null, error: '', typed: '' }; render(); if (catPanel.open) $('cat-name').focus({ preventScroll: true }); }
+    else if (d.catRemove || d.catRemoveGo) {
+      var gone = d.catRemove || d.catRemoveGo;
+      if (d.catRemove && inCat(gone)) { catPanel.removing = gone; render(); }
+      else {
+        var goneName = catName(gone);
+        CATEGORIES = CATEGORIES.filter(function (c) { return c[0] !== gone; });
+        catPanel.removing = null;
+        render();
+        say(goneName + ' removed.');
+      }
+    }
+    else if (d.catRemoveCancel) { catPanel.removing = null; render(); }
     else if (d.split) {
       season.split = d.split === 'yes';
       if (season.split) { /* every team starts on the season's package, so nothing is lost */
@@ -1345,6 +1489,7 @@
       editingItem = d.itemEdit || null;
       var editing = editingItem && itemById(editingItem);
       $('item-form').reset();
+      $('item-cat').innerHTML = catOptions(editing ? editing.cat : '');
       $('item-error').hidden = true;
       if (editing) {
         $('item-name').value = editing.name;
@@ -1398,20 +1543,32 @@
     }
     var id = event.target.dataset && event.target.dataset.piece;
     if (!id) return;
-    /* Kept in the item list's order, so two packages read the same way. */
-    var on = builder.pieces.concat(event.target.checked ? [id] : []);
-    builder.pieces = items.map(function (item) { return item.id; }).filter(function (piece) {
-      return on.indexOf(piece) >= 0 && (piece !== id || event.target.checked);
-    });
+    /* A newly ticked piece goes to the bottom of the order. The director moves it from there. */
+    builder.pieces = builder.pieces.filter(function (piece) { return piece !== id; }).concat(event.target.checked ? [id] : []);
     $('builder-error').hidden = true;
     drawTotal();
   });
   document.addEventListener('input', function (event) {
     if (event.target.id === 'builder-name') { builder.name = event.target.value; $('builder-error').hidden = true; }
+    if (event.target.id === 'item-q') { /* search as you type, keeping the box in focus */
+      itemFilter.q = event.target.value;
+      render();
+    }
   });
 
   document.addEventListener('submit', function (event) {
     event.preventDefault();
+    if (event.target.id === 'cat-form') {
+      var fresh = $('cat-name').value.trim().replace(/\s+/g, ' ');
+      var taken = CATEGORIES.some(function (c) { return c[1].toLowerCase() === fresh.toLowerCase(); });
+      catPanel.error = !fresh ? 'Name the category.' : taken ? 'You already have a category called ' + fresh + '.' : '';
+      catPanel.typed = catPanel.error ? fresh : '';
+      if (!catPanel.error) CATEGORIES.push(['c' + nextId++, fresh, false]);
+      render();
+      $('cat-name').focus({ preventScroll: true });
+      if (!catPanel.error) say(fresh + ' added. Pick it on any item with Edit.');
+      return;
+    }
     if (event.target.id === 'builder-form') {
       var name = builder.name.trim();
       var taken = packages.some(function (pack) { return pack.id !== builder.id && pack.name.toLowerCase() === name.toLowerCase(); });
@@ -1441,19 +1598,20 @@
     if (event.target.id === 'item-form') {
       var itemName = $('item-name').value.trim();
       var price = $('item-price').value.trim().replace(/^\$/, '');
-      var wrong = !itemName ? 'Name this item.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
+      var itemCat = $('item-cat').value;
+      var wrong = !itemName ? 'Name this item.' : !itemCat ? 'Pick a category.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
       $('item-error').textContent = wrong;
       $('item-error').hidden = !wrong;
       if (wrong) return;
       var cents = Math.round(Number(price) * 100);
       var was = editingItem && itemById(editingItem);
-      if (was) { was.name = itemName; was.cents = cents; was.sizes = $('item-sizes').value; }
-      else items.push({ id: 'i' + nextId++, name: itemName, cents: cents, photo: null, sizes: $('item-sizes').value });
+      if (was) { was.name = itemName; was.cat = itemCat; was.cents = cents; was.sizes = $('item-sizes').value; }
+      else items.push({ id: 'i' + nextId++, cat: itemCat, name: itemName, cents: cents, photo: null, sizes: $('item-sizes').value });
       editingItem = null;
       $('item-form').reset();
       $('item-form').hidden = true;
       render();
-      say(was ? itemName + ' saved. Every package with it now uses ' + money(cents) + '.' : itemName + ' added to your item list.');
+      say(was ? itemName + ' saved. Every package with it now uses ' + money(cents) + '.' : itemName + ' added to your jersey item library.');
       $('banner').scrollIntoView({ block: 'center' });
     }
     if (event.target.id === 'family-form') {
@@ -1524,8 +1682,8 @@
     } else if (b.id === 'affitem-add' || d.affitemEdit) {
       var from = d.affitemEdit && itemById(d.affitemEdit);
       affItemEdit = from
-        ? { id: from.id, lead: from.owner !== 'affiliate', name: from.name, price: (priceOf(from) / 100).toFixed(2), sizes: from.sizes, src: from.src || '' }
-        : { id: null, lead: false, name: '', price: '', sizes: 'run', src: '' };
+        ? { id: from.id, lead: from.owner !== 'affiliate', name: from.name, price: (priceOf(from) / 100).toFixed(2), sizes: from.sizes, cat: from.cat || '', src: from.src || '' }
+        : { id: null, lead: false, name: '', price: '', sizes: 'run', cat: '', src: '' };
       say('');
       drawAffiliateItems();
       $('affitem-form').scrollIntoView({ block: 'start' });
@@ -1568,11 +1726,12 @@
     var e = affItemEdit;
     var name = e.lead ? e.name : $('affitem-name').value.trim();
     var price = $('affitem-price').value.trim().replace(/^\$/, '');
-    var wrong = !name ? 'Name this item.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
+    var cat = e.lead ? '' : $('affitem-cat').value;
+    var wrong = !name ? 'Name this item.' : !e.lead && !cat ? 'Pick a category.' : !/^\d+(\.\d{1,2})?$/.test(price) ? 'Enter a price like 55 or 55.00.' : '';
     if (wrong) {
       $('affitem-error').textContent = wrong;
       $('affitem-error').hidden = false;
-      $(!name ? 'affitem-name' : 'affitem-price').focus();
+      $(!name ? 'affitem-name' : !e.lead && !cat ? 'affitem-cat' : 'affitem-price').focus();
       return;
     }
     var cents = Math.round(Number(price) * 100);
@@ -1580,9 +1739,9 @@
       if (cents === itemById(e.id).cents) delete affPrices[e.id]; else affPrices[e.id] = cents;
     } else if (e.id) {
       var was = itemById(e.id);
-      was.name = name; was.cents = cents; was.sizes = $('affitem-sizes').value; was.src = e.src;
+      was.name = name; was.cat = cat; was.cents = cents; was.sizes = $('affitem-sizes').value; was.src = e.src;
     } else {
-      items.push({ id: 'i' + nextId++, owner: 'affiliate', name: name, cents: cents, photo: null, src: e.src, sizes: $('affitem-sizes').value });
+      items.push({ id: 'i' + nextId++, owner: 'affiliate', cat: cat, name: name, cents: cents, photo: null, src: e.src, sizes: $('affitem-sizes').value });
     }
     affItemEdit = null;
     render();
