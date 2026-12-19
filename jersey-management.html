@@ -243,10 +243,14 @@
   /* package-table: divisions and their teams, each with its own package pick. A division
      row is a band; its teams sit under it, set in a little. */
   .package-table select { width: 100%; min-width: 0; max-width: 22rem; }
-  .package-table .is-division > td { background: var(--surface); font-weight: 700; }
+  .package-table .is-division > td, .package-table .is-division > th { background: var(--surface); font-weight: 700; text-align: left; }
   .package-table .is-team > td:first-child { padding-left: 32px; }
   .muted-cost { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
   .package-table__own { display: block; color: var(--green); font-weight: 600; font-size: 0.86rem; }
+  .package-table__missing { margin: 0; font-weight: 600; }
+  /* always-offered: what families are offered without the affiliate choosing it. */
+  .always-offered { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md, 12px); background: var(--surface); }
+  .always-offered h3 { margin: 0; }
   /* On a phone each division or team is a block: its name, the pick at full width, then
      the cost. The column headings are kept for screen readers only. */
   @media (max-width: 600px) {
@@ -255,7 +259,7 @@
     .package-table tr { display: grid; gap: 6px; padding: 12px; border-top: 1px solid var(--line); }
     .package-table tr.is-division { background: var(--surface); border-top: 1px solid var(--line-strong); }
     .package-table tr.is-team { padding-left: 24px; }
-    .package-table tr > td { display: block; padding: 0; border: 0; background: none; text-align: left; }
+    .ui-data-table.package-table tbody tr > td, .ui-data-table.package-table tbody tr > th { display: block; padding: 0; border: 0; box-shadow: none; background: none; text-align: left; }
     .package-table .is-team > td:first-child { padding-left: 0; }
     .package-table select { max-width: none; }
     .package-table__own { display: inline; }
@@ -299,7 +303,7 @@
       <button class="ui-tab-chip" type="button" role="tab" data-tab="items">Item List</button>
       <button class="ui-tab-chip is-active" type="button" role="tab" data-tab="packages">Packages</button>
       <button class="ui-tab-chip" type="button" role="tab" data-tab="fan">Extra Gear</button>
-      <button class="ui-tab-chip" type="button" role="tab" data-tab="who">Who Handles Jerseys</button>
+      <button class="ui-tab-chip" type="button" role="tab" data-tab="who">Who Handles And Receives Jersey Money</button>
     </div>
 
     <section class="ui-card ui-card--pad-compact card grid" id="tab-items" hidden>
@@ -334,23 +338,9 @@
     </section>
 
     <div class="grid" id="tab-packages">
-      <section class="ui-card ui-card--pad-compact card">
-        <!-- NEW COMPONENT: allow-choice
-             One org-wide Yes or No question, saved on the press. -->
-        <div class="allow-choice">
-          <div>
-            <strong id="allow-label">Let affiliates create their own packages?</strong>
-            <p id="allow-note"></p>
-          </div>
-          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="allow-label">
-            <button class="reg-signups-filter-link" type="button" data-allow="yes">Yes</button>
-            <button class="reg-signups-filter-link" type="button" data-allow="no">No</button>
-          </div>
-        </div>
-      </section>
       <section class="ui-card ui-card--pad-compact card grid">
         <div class="card-heading">
-          <div><h2>Your Packages</h2><p>Every affiliate can choose from these. A package's price is the total of its items. Jersey money is paid to you.</p></div>
+          <div><h2>Your Packages</h2><p>Every affiliate can choose from these. A package's price is the total of its items.</p></div>
           <button class="ui-button ui-button--primary ui-button--sm" type="button" data-build="org">+ Create Package</button>
         </div>
         <div data-builder="org"></div>
@@ -368,9 +358,12 @@
 
     <div class="grid" id="tab-who" hidden>
       <section class="ui-card ui-card--pad-compact card grid">
+        <!-- NEW COMPONENT: allow-choice
+             One org-wide question with its answers beside it. A change shows what it
+             covers and where the money goes, and is saved on Confirm. -->
         <div class="allow-choice">
           <div>
-            <strong id="who-label">Who handles jerseys?</strong>
+            <strong id="who-label">Who handles jerseys and receives the jersey money?</strong>
             <p id="who-note"></p>
           </div>
           <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="who-label">
@@ -483,16 +476,42 @@
         <button class="ui-button ui-button--secondary ui-button--sm" type="button" data-viewer="affiliate">Jersey Management</button>
       </div>
       <div class="grid" id="season-body">
+        <div class="allow-choice">
+          <div>
+            <strong id="split-label">Do different teams get different jersey packages?</strong>
+            <p id="split-note"></p>
+          </div>
+          <div class="allow-choice__answers reg-signups-filter" role="group" aria-labelledby="split-label">
+            <button class="reg-signups-filter-link" type="button" data-split="no">No, One Package</button>
+            <button class="reg-signups-filter-link" type="button" data-split="yes">Yes, By Team</button>
+          </div>
+        </div>
         <!-- NEW COMPONENT: package-pick
-             A package select with its cost beside it. Used for the all-teams package, and
-             again in each division and team row. -->
-        <div class="package-pick package-pick--lead">
+             A package select with its cost beside it. Used for the one season package, and
+             again in each team row when teams get different packages. -->
+        <div class="package-pick package-pick--lead" id="season-one">
           <label class="ui-field">
             <span class="ui-field__label">Package for all teams</span>
             <select class="ui-select" id="season-all"></select>
           </label>
           <p class="package-pick__cost" id="season-all-cost"></p>
         </div>
+        <!-- NEW COMPONENT: package-table
+             Shown when teams get different packages. One row per team, under its division's
+             name, each with its own package pick. On a phone each row is a block with the
+             pick at full width. -->
+        <table class="ui-data-table package-table" id="season-table" aria-label="Package by team" hidden>
+          <thead class="ui-data-table__head">
+            <tr>
+              <th scope="col" class="ui-data-table__th">Team</th>
+              <th scope="col" class="ui-data-table__th">Package</th>
+              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Package price</th>
+            </tr>
+          </thead>
+          <tbody class="ui-data-table__body" id="season-rows"></tbody>
+        </table>
+        <p class="package-table__missing" id="season-missing" role="status" hidden></p>
+        <div data-builder="season"></div>
         <div class="allow-choice">
           <div>
             <strong id="need-label">Is the jersey package required?</strong>
@@ -520,25 +539,13 @@
           </label>
           <p class="ui-field__error" id="season-fee-error" role="alert" hidden>Enter a fee like 12 or 12.00.</p>
         </div>
-        <label class="ui-checkbox">
-          <input class="ui-checkbox__input" type="checkbox" id="season-split">
-          <span class="ui-checkbox__label">Use a different package for some divisions or teams</span>
-        </label>
-        <!-- NEW COMPONENT: package-table
-             One row per division, then its teams. Each has its own package pick. A team
-             follows its division and a division follows the season until one is picked.
-             On a phone each row is a block with the pick at full width. -->
-        <table class="ui-data-table package-table" id="season-table" aria-label="Package by division and team" hidden>
-          <thead class="ui-data-table__head">
-            <tr>
-              <th scope="col" class="ui-data-table__th">Division or team</th>
-              <th scope="col" class="ui-data-table__th">Package</th>
-              <th scope="col" class="ui-data-table__th ui-data-table__cell--right">Package price</th>
-            </tr>
-          </thead>
-          <tbody class="ui-data-table__body" id="season-rows"></tbody>
-        </table>
-        <div data-builder="season"></div>
+        <!-- NEW COMPONENT: always-offered
+             What every family is offered without the affiliate choosing it: the lead
+             organization's extra gear, and extra pieces of their own package. Read only. -->
+        <div class="always-offered">
+          <h3>Always Offered To Families</h3>
+          <ul class="covers-list" id="season-always"></ul>
+        </div>
       </div>
     </section>
   </div>
@@ -686,9 +693,11 @@
     org: ['Jersey and shipping money is paid to Sample Club.', 'Sample Club sets the prices and the shipping fee.',
       'The affiliate picks ship or hand out. Hand out means no shipping is charged.', 'The affiliate uses Sample Club\'s items and packages.'],
     own: ['Jersey and shipping money is paid to the affiliate.', 'The affiliate sets its own shipping fee.',
-      'The affiliate picks ship or hand out. Hand out means no shipping is charged.', 'The affiliate uses Sample Club\'s items, packages and prices.'],
+      'The affiliate picks ship or hand out. Hand out means no shipping is charged.', 'The affiliate uses Sample Club\'s items, packages and prices, and can build its own packages from those items.',
+      'Extra gear its families buy, Sample Club\'s included, is paid to the affiliate.'],
     auto: ['The affiliate runs its own jerseys and store.', 'It adds its own pieces and extra gear, and sets its own prices and shipping.',
-      'Jersey and shipping money is paid to the affiliate.', 'Sample Club is not paid and has no say in what they wear.']
+      'Jersey and shipping money is paid to the affiliate.', 'Extra gear its families buy, Sample Club\'s included, is paid to the affiliate.',
+      'Sample Club is not paid and has no say in what they wear.']
   };
   function coversList(mode) { return '<ul class="covers-list">' + COVERS[mode].map(function (line) { return '<li>' + line + '</li>'; }).join('') + '</ul>'; }
   function masterMode() { return handling.autonomy ? 'auto' : handling.master; }
@@ -696,7 +705,9 @@
   function paysAffiliate() { return handles(AFFILIATE) !== 'org'; }
   function ownJerseys() { return handles(AFFILIATE) === 'auto'; }
   function paidTo(name) { return handles(name) === 'org' ? 'Sample Club' : name; }
-  function mayBuild() { return allowOwn || paysAffiliate(); }
+  /* One switch, not two: an affiliate makes its own packages when it handles jerseys
+     (from the lead organization's items) or has full jersey autonomy (from its own). */
+  function mayBuild() { return paysAffiliate(); }
   /* What an item costs in the view on screen: the affiliate's own price when it handles
      its own jerseys and has set one, else the lead organization's. */
   function priceOf(item) {
@@ -712,23 +723,23 @@
   /* owner: 'org' for the lead organization's packages, 'affiliate' for one it made itself.
      chosenBy: the affiliates using it. */
   var packages = [
-    { id: 'p1', owner: 'org', name: 'Tier 1', pieces: ['white-jersey', 'white-pant', 'socks', 'hat'], chosenBy: ['Sample Orlando'] },
-    { id: 'p2', owner: 'org', name: 'Tier 2', pieces: ['white-jersey', 'navy-jersey', 'white-pant', 'navy-pin-pant', 'socks', 'hat'], chosenBy: [AFFILIATE, 'Sample Miami'] }
+    { id: 'p1', owner: 'org', name: 'United', pieces: ['white-jersey', 'white-pant', 'socks', 'hat'], chosenBy: [AFFILIATE, 'Sample Orlando'] },
+    { id: 'p2', owner: 'org', name: 'Scout', pieces: ['white-jersey', 'navy-jersey', 'white-pant', 'navy-pin-pant', 'socks', 'hat'], chosenBy: [AFFILIATE, 'Sample Miami'] },
+    { id: 'p3', owner: 'org', name: 'National', pieces: ['navy-pin-jersey', 'powder-pin-jersey', 'navy-pin-pant', 'powder-pin-pant', 'socks', 'hat'], chosenBy: [AFFILIATE] }
   ];
-  /* The season's Jersey step. A team's package is its own pick, else its division's,
-     else the season's. An empty pick means "follow the one above". */
+  /* The season's Jersey step. It asks one question first: do different teams get different
+     packages? No: one package for the season. Yes: every team has its own pick. */
   var divisions = [
-    { id: 'd1', name: 'Youth', teams: [{ id: 't1', name: '10U Sample' }, { id: 't2', name: '12U Sample' }] },
-    { id: 'd2', name: 'Middle School', teams: [{ id: 't3', name: '14U Sample Navy' }, { id: 't4', name: '14U Sample Red' }] },
-    { id: 'd3', name: 'High School', teams: [{ id: 't5', name: '16U Sample' }, { id: 't6', name: '18U Sample' }] }
+    { id: 'd1', name: 'Youth', teams: [{ id: 't1', name: '10U United' }, { id: 't2', name: '12U Scout' }] },
+    { id: 'd2', name: 'Middle School', teams: [{ id: 't3', name: '14U Scout' }, { id: 't4', name: '14U National' }] },
+    { id: 'd3', name: 'High School', teams: [{ id: 't5', name: '16U Scout' }, { id: 't6', name: '18U National' }] }
   ];
   var season = { all: 'p2', split: false, picks: {}, required: true, ship: 'ship', shipCents: 1200 };
-  var allowOwn = false;
   var viewer = 'org';
   var tab = 'packages';
   var builder = null;   /* { owner, id, name, pieces, error } while a package is being made */
   var confirming = null; /* the package whose Delete was pressed */
-  var nextId = 3;
+  var nextId = 4;
   var editingItem = null; /* the item whose Edit was pressed */
   var family = { team: 't3', address: { name: '', street: '', unit: '', city: '', state: '', zip: '' }, extras: [], sizes: {}, draft: {}, wants: false, confirmed: false, done: false, stage: 'register', editing: false, ordered: false };
 
@@ -792,10 +803,9 @@
     return (pack ? money(costOf(pack.pieces)) + ' <span class="muted-cost">' + count(pack.pieces.length) + '</span>' : 'None') +
       (own ? ' <span class="package-table__own">Its own package</span>' : '');
   }
-  /* The package a team's families get: its own pick, else its division's, else the season's. */
+  /* The package a team's families get: its own pick when teams differ, else the season's. */
   function teamPackage(teamId) {
-    var division = divisions.find(function (d) { return d.teams.some(function (t) { return t.id === teamId; }); });
-    return usableId(season.picks[teamId]) || usableId(season.picks[division.id]) || usableId(season.all);
+    return season.split ? usableId(season.picks[teamId]) : usableId(season.all);
   }
   var SEASON_FEE_CENTS = 230000; /* a sample season fee, for the summary only */
   function newFamily(team) {
@@ -930,6 +940,8 @@
   function coverPanel(pend) {
     return '<div class="autonomy-warning" role="group" aria-label="Confirm this change">' +
       '<p><strong>' + esc(pend.who === 'everyone' ? 'Every affiliate' : pend.who) + ': ' + MODE_LABEL[pend.mode] + '</strong></p>' +
+      (pend.mode === 'org' ? '' : '<p><strong>Where the money goes:</strong> jersey, shipping and extra gear money is paid to ' +
+        esc(pend.who === 'everyone' ? 'each affiliate' : pend.who) + ', not Sample Club.' + (pend.mode === 'auto' ? ' Sample Club has no say in what they wear.' : '') + '</p>') +
       coversList(pend.mode) +
       '<div class="button-row"><button class="ui-button ui-button--primary ui-button--sm" type="button" data-cover-go="yes">' +
       (pend.mode === 'auto' ? 'Give Full Autonomy' : 'Confirm') + '</button>' +
@@ -943,7 +955,7 @@
     });
     $('who-note').textContent = handling.master === 'org'
       ? 'Jersey and shipping money is paid to Sample Club. Sample Club sets the prices and the shipping fee. Affiliates still choose to ship or hand out.'
-      : 'Jersey and shipping money is paid to each affiliate, and each affiliate sets its own shipping fee. They use Sample Club\'s items, packages and prices.';
+      : 'Jersey, shipping and extra gear money is paid to each affiliate, and each affiliate sets its own shipping fee. They use Sample Club\'s items, packages and prices.';
     if (document.activeElement !== $('org-fee')) $('org-fee').value = (orgShipCents / 100).toFixed(2);
     document.querySelectorAll('[data-auto]').forEach(function (button) {
       var on = (button.dataset.auto === 'yes') === handling.autonomy;
@@ -952,7 +964,7 @@
     });
     $('auto-note').textContent = handling.autonomy
       ? 'On. Every affiliate' + DISCLAIMER
-      : 'Off. With it, an affiliate adds its own pieces and sets its own prices and shipping.';
+      : 'Off. With it, an affiliate adds its own pieces, makes its own packages, and sets its own prices and shipping.';
     ['who', 'auto', 'special'].forEach(function (slot) {
       $(slot + '-confirm').innerHTML = handling.pending && handling.pending.slot === slot ? coverPanel(handling.pending) : '';
     });
@@ -1135,23 +1147,34 @@
           : 'Sample Club orders the jerseys and sends them to your affiliate director to hand out. No shipping fee.');
     $('season-fee-wrap').hidden = !(own && season.ship === 'ship');
     if (document.activeElement !== $('season-fee')) $('season-fee').value = (season.shipCents / 100).toFixed(2);
-    $('season-split').checked = season.split;
+    document.querySelectorAll('[data-split]').forEach(function (button) {
+      var on = (button.dataset.split === 'yes') === season.split;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $('split-note').textContent = season.split
+      ? 'Pick a package for each team below.'
+      : 'Every team in this season gets the same package.';
+    $('season-one').hidden = season.split;
     $('season-table').hidden = !season.split;
+    var missing = 0;
     $('season-rows').innerHTML = divisions.map(function (division) {
-      var own = usableId(season.picks[division.id]);
-      var inForce = own || season.all;
-      return '<tr class="is-division"><td class="ui-data-table__td">' + esc(division.name) + '</td>' +
-        '<td class="ui-data-table__td"><select class="ui-select" aria-label="Package for ' + esc(division.name) + '" data-pick="' + division.id + '">' +
-        options(own, 'Same as all teams (' + packName(season.all) + ')') + '</select></td>' +
-        '<td class="ui-data-table__td ui-data-table__cell--right">' + costCell(inForce, Boolean(own)) + '</td></tr>' +
+      return '<tr class="is-division"><th scope="rowgroup" colspan="3" class="ui-data-table__td">' + esc(division.name) + '</th></tr>' +
         division.teams.map(function (team) {
-          var teamOwn = usableId(season.picks[team.id]);
+          var own = usableId(season.picks[team.id]);
+          if (!own) missing += 1;
           return '<tr class="is-team"><td class="ui-data-table__td">' + esc(team.name) + '</td>' +
             '<td class="ui-data-table__td"><select class="ui-select" aria-label="Package for ' + esc(team.name) + '" data-pick="' + team.id + '">' +
-            options(teamOwn, 'Same as ' + division.name + ' (' + packName(inForce) + ')') + '</select></td>' +
-            '<td class="ui-data-table__td ui-data-table__cell--right">' + costCell(teamOwn || inForce, Boolean(teamOwn)) + '</td></tr>';
+            options(own, 'Pick a package') + '</select></td>' +
+            '<td class="ui-data-table__td ui-data-table__cell--right">' + costCell(own, false) + '</td></tr>';
         }).join('');
     }).join('');
+    $('season-missing').hidden = !season.split || !missing;
+    $('season-missing').textContent = missing + (missing === 1 ? ' team still needs a package.' : ' teams still need a package.');
+    var leadGear = extraGear.filter(function (gear) { return gear.owner !== 'affiliate'; }).length;
+    $('season-always').innerHTML =
+      '<li><strong>Extra gear.</strong> Every family can add any of Sample Club\'s ' + leadGear + ' extra gear items. Sample Club chooses what is offered, so there is nothing to set up here.</li>' +
+      '<li><strong>Extra pieces.</strong> A family can order a spare of any piece in their team\'s package.</li>';
   }
   function say(text) { $('banner').textContent = text; $('banner').hidden = !text; }
 
@@ -1230,15 +1253,6 @@
       button.setAttribute('aria-selected', String(on));
       $('tab-' + button.dataset.tab).hidden = !on;
     });
-    document.querySelectorAll('[data-allow]').forEach(function (button) {
-      var on = (button.dataset.allow === 'yes') === allowOwn;
-      button.classList.toggle('is-active', on);
-      button.setAttribute('aria-pressed', String(on));
-    });
-    $('allow-note').textContent = allowOwn
-      ? 'Every affiliate can build a package from your item list, or choose one of yours.'
-      : 'Affiliates can only choose from your packages.';
-
     var org = packages.filter(function (pack) { return pack.owner === 'org'; });
     var own = packages.filter(function (pack) { return pack.owner === 'affiliate'; });
 
@@ -1250,7 +1264,7 @@
       var by = pack.chosenBy.length ? 'Chosen by ' + pack.chosenBy.join(', ') : 'No affiliate has chosen it yet';
       return card(pack, { line: by, foot: editButtons(pack) });
     }).join('') : empty('No packages yet', 'Create one from your item list.');
-    $('made-by-affiliates').hidden = !allowOwn && !own.length;
+    $('made-by-affiliates').hidden = !own.length;
     $('org-sees-own').innerHTML = own.length ? own.map(function (pack) {
       return card(pack, { line: 'Made by ' + AFFILIATE, foot: '' });
     }).join('') : empty('None yet', 'A package an affiliate makes shows here.');
@@ -1265,7 +1279,7 @@
         ? 'You handle jerseys. Sample Club sets the prices, and jersey and shipping money is paid to ' + AFFILIATE + '.'
         : 'Choose as many as you need. Sample Club sets the prices, and jersey money is paid to Sample Club.';
     $('affiliate-own-card').hidden = !own.length;
-    $('affiliate-own-note').textContent = ownJerseys() ? 'Built from your items.' : mayBuild() ? 'Built from your lead organization\'s item list.' : 'Your lead organization has turned off making and changing your own packages.';
+    $('affiliate-own-note').textContent = ownJerseys() ? 'Built from your items.' : mayBuild() ? 'Built from your lead organization\'s item list.' : 'Sample Club handles jerseys now, so these cannot be changed.';
     $('affiliate-own').innerHTML = own.map(function (pack) {
       return card(pack, {
         chosen: pack.chosenBy.indexOf(AFFILIATE) >= 0,
@@ -1297,7 +1311,14 @@
     var d = b.dataset;
     if (d.viewer) { viewer = d.viewer; builder = null; confirming = null; say(''); render(); }
     else if (d.tab) { tab = d.tab; builder = null; confirming = null; say(''); render(); }
-    else if (d.allow) { allowOwn = d.allow === 'yes'; say(''); render(); }
+    else if (d.split) {
+      season.split = d.split === 'yes';
+      if (season.split) { /* every team starts on the season's package, so nothing is lost */
+        divisions.forEach(function (division) { division.teams.forEach(function (team) { if (!usableId(season.picks[team.id])) season.picks[team.id] = season.all; }); });
+      } else { season.picks = {}; }
+      newFamily(family.team); render();
+      say(season.split ? 'Saved. Every team starts on ' + packName(season.all) + '. Change any team below.' : 'Saved. Every team gets ' + packName(season.all) + '.');
+    }
     else if (d.need) { season.required = d.need === 'yes'; newFamily(family.team); render(); say(season.required ? 'Saved. The jersey package is required.' : 'Saved. The jersey package is optional.'); }
     else if (d.stage) { family.stage = d.stage; family.editing = false; if (d.stage === 'dashboard') finishFamily(); say(''); render(); }
     else if (b.id === 'family-change') { family.editing = true; family.confirmed = false; family.draft = Object.assign({}, family.sizes); say(''); render(); document.querySelector('#family-pieces select').focus(); }
@@ -1365,14 +1386,13 @@
       $('builder-name').focus({ preventScroll: true });
       return;
     }
-    if (target.id === 'season-all') { season.all = target.value; choose(season.all); drawSeason(); say(season.all ? 'Saved. Every team gets ' + packName(season.all) + ' unless it has its own.' : 'No package picked for all teams.'); return; }
-    if (target.id === 'season-split') { season.split = target.checked; if (!season.split) season.picks = {}; drawSeason(); say(season.split ? '' : 'Saved. Every team gets ' + packName(season.all) + '.'); return; }
+    if (target.id === 'season-all') { season.all = target.value; choose(season.all); drawSeason(); say(season.all ? 'Saved. Every team gets ' + packName(season.all) + '.' : 'No package picked for all teams.'); return; }
     if (target.dataset && target.dataset.pick) {
       var who = target.getAttribute('aria-label').replace('Package for ', '');
       season.picks[target.dataset.pick] = target.value;
       choose(target.value);
       drawSeason();
-      say(target.value ? 'Saved. ' + who + ' gets ' + packName(target.value) + '.' : 'Saved. ' + who + ' follows the package above it.');
+      say(target.value ? 'Saved. ' + who + ' gets ' + packName(target.value) + '.' : who + ' has no package picked.');
       document.querySelector('[data-pick="' + target.dataset.pick + '"]').focus();
       return;
     }

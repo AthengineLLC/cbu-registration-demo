@@ -17,8 +17,14 @@ The current model, all of it in the mockup:
 - **Money that does not change with the setting:** jerseys, extra gear, the app fee and
   the down payment are in the first payment, never offline; no jersey refund once the
   jerseys are ordered.
-- **Nothing is built in the app.** Ben rules first: decision issue 747 on the app's
-  repository holds the questions and recommended answers.
+- **The season's Jersey step (changed 2026-12-18):** it opens with one question, "Do
+  different teams get different jersey packages?" No: one package for the season. Yes: a
+  list of teams, each with its own package pick. Extra gear is never the affiliate's
+  choice. See "Season setup, kept simple" at the end of this file.
+- **Ben's rulings are in (2026-12-18, decision issue 747):** yes to the three ways plus
+  special cases, built in parts. Part 1 is saved packages, picking one on the season, size
+  cards, changing sizes until ordered, and color options. Paying the lead organization is
+  its own later money change. Full autonomy waits until a club asks for it.
 
 ## Addison's words, 2026-12-17
 
@@ -314,3 +320,88 @@ of package."
   change it.
 - The mockup calls the page Jersey Management for both. The app's menu says Apparel
   Management for the lead organization today.
+
+## Season setup, kept simple (Addison, 2026-12-18)
+
+He ran season setup in the live app as an affiliate and sent what the Jersey step needs.
+
+"The first thing that needs to be done is a question that asks basically if different
+teams get different types of jersey packages. For instance ... we have 3 different packages
+that come with different jerseys. A national, scout and united package. We would connect
+the package to each team. (Reminder that all of this will need to be connected to the
+registration as well). If I say we have different packages for team types, it would give a
+list of our teams where we can select a pre made package created by the org. If an org
+allows an affiliate to make a custom package ... the affiliate can choose their custom
+package or make one."
+
+"All fan gear or extra gear that isn't in the jersey package is always offered to families.
+We do not want the affiliates to choose to do that. The main org makes that decision. These
+are upsells and should always be on there. Parents should always be able to order extra
+pieces in the jersey package. This extra gear is different."
+
+"Most of the time the main org will do all the heavy lifting with organizing gear for the
+affiliates and make packages so the affiliates only have to select which package they wish
+to use. I just want the create a season process super simple for affiliates."
+
+What the mockup's season view now does:
+
+- **First question:** "Do different teams get different jersey packages?" with two
+  answers, No, One Package and Yes, By Team.
+- **No:** one pick, Package for all teams.
+- **Yes:** a list of the season's teams under their division names, one package pick per
+  team. Every team starts on the season's package so nothing is lost, and a line counts the
+  teams that still need one. Division rows no longer have a pick of their own. This
+  replaces the tick box "Use a different package for some divisions or teams".
+- **The pick** lists the lead organization's packages, then packages the affiliate made,
+  then "Customize: create your own package" when the lead organization allows it.
+- **Always Offered To Families** (read only): the lead organization's extra gear, and a
+  spare of any piece in the team's package. The affiliate has nothing to choose there.
+- The sample packages are now United, Scout and National, his example.
+
+What this means for the app's step today (`SeasonGearPackageStep`):
+
+- "Add a package piece from the library" and the per-program price box go away for an
+  affiliate. It picks a saved package instead of building one from pieces.
+- "Extras families can buy", "Load all extra gear" and "Offer this" go away. Every season
+  offers the lead organization's whole extra gear list.
+- The app's "Need a spare of anything?" stays on the family side.
+- A team's package reaches its families through the registration, the way a team's price
+  does. Today a team's pieces follow its program tag.
+
+My assumptions, not his rulings:
+
+- A team with no package picked gets no jersey package, and the step says how many teams
+  are still missing one. It does not block saving.
+- With full jersey autonomy an affiliate can still add its own extra gear (his Dec 17
+  words). What changed is that it cannot switch the lead organization's extra gear off.
+- This also answers Sally's third note on issue 747 (affiliates pick packages twice): the
+  season pick is the one that matters. Choosing in Jersey Management first is optional.
+
+## One switch, and where extra gear money goes (Addison, 2026-12-18)
+
+His answers to Ben's question and Sally's notes on decision issue 747.
+
+- **Extra gear under an affiliate that runs its own jerseys:** "Goes to affiliate." When an
+  affiliate is paid the jersey money (affiliate handles, or full jersey autonomy), extra
+  gear its families buy is paid to the affiliate too, the lead organization's items
+  included.
+- **One switch, not two:** "Yes. Keep it as one. But make sure when affiliate is selected
+  that warning message we made for autonomy appears so the main org knows where it goes."
+  The Packages tab no longer asks "Let affiliates create their own packages?". Making
+  packages follows the Who Handles Jerseys answers: an affiliate that handles jerseys
+  builds from the lead organization's items, and one with full jersey autonomy builds from
+  its own.
+- **The warning:** picking Each Affiliate, giving full jersey autonomy, or setting either
+  for one affiliate under Special Cases opens the confirm box with a line that starts
+  "Where the money goes:" and says jersey, shipping and extra gear money is paid to the
+  affiliate, not the lead organization. Nothing is saved until Confirm.
+- This replaces "One Yes or No question covers every affiliate" under "How it behaves" and
+  the first of "My assumptions" above.
+
+My reading, not his words: with the lead organization handling jerseys, an affiliate only
+picks from the lead organization's packages and cannot make its own.
+- **Where the questions live, and the name (his answer, same day):** "Keep in a tab in
+  jersey management." And: "Maybe instead of who handles. It should say who handles and
+  receives the jersey money? That would be better." The tab is now Who Handles And
+  Receives Jersey Money, and its first question reads "Who handles jerseys and receives
+  the jersey money?". Earlier sections of this file still say Who Handles Jerseys.
