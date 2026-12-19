@@ -405,3 +405,13 @@ picks from the lead organization's packages and cannot make its own.
   receives the jersey money? That would be better." The tab is now Who Handles And
   Receives Jersey Money, and its first question reads "Who handles jerseys and receives
   the jersey money?". Earlier sections of this file still say Who Handles Jerseys.
+
+## Two rulings that were open (Addison, 2026-12-18, answered on a question card)
+
+- **A team with no package picked:** allowed, with a warning. That team's families get no
+  jersey package. The step shows how many teams still need one and lets the director
+  continue. This was listed under my assumptions above; it is now his ruling.
+- **The price box on the season's Jersey step:** only with full jersey autonomy. The lead
+  organization sets prices, and an affiliate types its own package price only when it has
+  full jersey autonomy.
+
